@@ -1,0 +1,93 @@
+@if (!q()) {
+  @if (!store.plate().length) {
+    <p class="hint small"><app-icon name="food" [size]="16" /><span>{{ 'plate.hint' | t }}</span></p>
+  }
+  @if (favs().length) {
+    <div class="group-label">{{ 'add.favorites' | t }}</div>
+    <div class="fav-row">
+      @for (x of favs(); track x.fav.id) {
+        <div class="fav" role="button" tabindex="0" (click)="openFav(x.fav, x.food)" (keydown.enter)="openFav(x.fav, x.food)">
+          <span class="e">{{ favEmoji(x.fav, x.food) }}</span>
+          <span class="nick">{{ x.fav.nickname || store.foodName(x.food) }}</span>
+          <span class="amt num">{{ favAmount(x.fav, x.food) }}</span>
+          <button class="plus" (click)="store.addToPlate(x.food, { grams: x.fav.grams, unit: x.fav.unit }); $event.stopPropagation()" [attr.aria-label]="'plate.add' | t">
+            <span class="pd"><app-icon name="plus" [size]="15" /></span>
+          </button>
+        </div>
+      }
+    </div>
+  }
+  @if (hourPicks().length) {
+    <div class="group-label">{{ 'plate.hourPicks' | t: { time: hh() } }}</div>
+    <div class="card list">
+      @for (f of hourPicks(); track f.id) {
+        <div class="item"><app-food-card [food]="f" (open)="store.openFood(f)" (add)="store.addToPlate(f)" /></div>
+      }
+    </div>
+  }
+  <div class="group-label">{{ 'add.tab.recent' | t }}</div>
+  <div class="card list">
+    @for (f of recent(); track f.id) {
+      <div class="item">
+        <app-food-card [food]="f" [canHide]="true" (open)="store.openFood(f)" (add)="store.addToPlate(f)" (hide)="store.hideFromHistory(f)" />
+      </div>
+    } @empty {
+      <p class="muted small empty">{{ 'add.noRecent' | t }}</p>
+    }
+  </div>
+} @else {
+  @if (history().length) {
+    <div class="group-label">{{ 'plate.history' | t }}</div>
+    <div class="card list">
+      @for (f of history(); track f.id) {
+        <div class="item">
+          <app-food-card [food]="f" [canHide]="true" (open)="store.openFood(f)" (add)="store.addToPlate(f)" (hide)="store.hideFromHistory(f)" />
+        </div>
+      }
+    </div>
+  }
+  @if (mine().length) {
+    <div class="group-label">{{ 'plate.mine' | t }}</div>
+    <div class="card list">
+      @for (f of cap(mine(), 'mine'); track f.id) {
+        <div class="item"><app-food-card [food]="f" (open)="store.openFood(f)" (add)="store.addToPlate(f)" /></div>
+      }
+    </div>
+    @if (mine().length > 10 && !expanded()['mine']) {
+      <button class="link" style="margin-top:6px" (click)="more('mine')">{{ 'add.seeMore' | t: { n: mine().length - 10 } }}</button>
+    }
+  }
+  <div class="group-label">
+    <span>{{ 'add.group.usda' | t }}</span>
+    @if (usda().length > 10 && !expanded()['usda']) {
+      <button class="link" (click)="more('usda')">{{ 'add.seeMore' | t: { n: usda().length - 10 } }}</button>
+    }
+  </div>
+  <div class="card list">
+    @for (f of cap(usda(), 'usda'); track f.id) {
+      <div class="item"><app-food-card [food]="f" (open)="store.openFood(f)" (add)="store.addToPlate(f)" /></div>
+    } @empty {
+      <p class="muted small empty">{{ 'add.none' | t }}</p>
+    }
+  </div>
+  <div class="group-label">
+    <span>
+      Open Food Facts
+      @switch (offState()) {
+        @case ('loading') { <span class="muted small">· {{ 'add.off.loading' | t }}</span> }
+        @case ('error') { <span class="muted small">· {{ 'add.off.error' | t }}</span> }
+      }
+    </span>
+    @if (offOnly().length > 10 && !expanded()['off']) {
+      <button class="link" (click)="more('off')">{{ 'add.seeMore' | t: { n: offOnly().length - 10 } }}</button>
+    }
+  </div>
+  <div class="card list">
+    @for (f of cap(offOnly(), 'off'); track f.id) {
+      <div class="item"><app-food-card [food]="f" (open)="store.openFood(f)" (add)="store.addToPlate(f)" /></div>
+    } @empty {
+      <p class="muted small empty">{{ (offState() === 'done' ? 'add.none' : 'add.off.hint') | t }}</p>
+    }
+  </div>
+  <button class="btn block create" (click)="createOwn()"><app-icon name="plus" [size]="17" />{{ 'add.create' | t }}</button>
+}

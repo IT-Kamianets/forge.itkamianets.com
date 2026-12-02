@@ -1,0 +1,48 @@
+<main class="page detail-page">
+  <app-page-header [title]="(isNew() ? 'mo.plan.newGoal' : 'plan.goal') | t" [back]="true" />
+  @if (isNew()) {
+    <section class="card" style="margin-bottom:12px">
+      <p class="small" style="margin:0 0 10px">{{ 'mo.plan.newHint' | t: { kg: i18n.num(data.trendKg(), 1) } }}</p>
+      <button class="btn primary block" (click)="startNew()">{{ 'mo.plan.newStart' | t }}</button>
+    </section>
+  }
+  <section class="card">
+    <div class="field">
+      <span>{{ 'goal.type' | t }}</span>
+      <div class="seg">
+        @for (t of goalTypes; track t) {
+          <button [class.on]="g().type === t" (click)="setType(t)">{{ 'goal.type.' + t | t }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="mk-l">{{ 'goal.targetWeight' | t }}</span>
+      <div class="stepper">
+        <button class="icon-btn" (click)="stepTarget(-0.5)" aria-label="-0.5"><app-icon name="minus" /></button>
+        <div class="stepper-val">
+          <input class="input num" type="number" step="0.1" inputmode="decimal" [ngModel]="g().targetKg" (ngModelChange)="setGoal({ targetKg: +$event })" />
+          <span class="muted small">{{ 'goal.now' | t: { kg: i18n.num(data.trendKg(), 1) } }}</span>
+        </div>
+        <button class="icon-btn" (click)="stepTarget(0.5)" aria-label="+0.5"><app-icon name="plus" /></button>
+      </div>
+    </div>
+
+    @if (g().type !== 'maintain') {
+      <div class="field" style="margin-bottom:0">
+        <span class="mk-l">{{ (g().type === 'lose' ? 'goal.rateLose' : 'goal.rateGain') | t }}</span>
+        <div class="spread" style="align-items:baseline;margin-bottom:4px">
+          <span class="value">{{ i18n.num(rateAbs(), 2) }}<span class="unit">{{ 'unit.pctWeek' | t }}</span></span>
+          <span class="muted num">≈ {{ i18n.num(rateKg(), 2) }} {{ 'unit.kgWeek' | t }}</span>
+        </div>
+        <input type="range" min="0.05" max="1.5" step="0.05" [style.--z0]="zone(rateZone()[0], 0.05, 1.5)" [style.--z1]="zone(rateZone()[1], 0.05, 1.5)" [ngModel]="rateAbs()" (ngModelChange)="setRate($event)" [attr.aria-label]="'goal.rate' | t" />
+        <div class="spread muted small"><span>{{ i18n.num(0.05, 2) }}%</span><span>{{ i18n.num(1.5, 1) }}%</span></div>
+        <p class="rec small"><i class="zdot"></i>{{ 'targets.recommended' | t: { v: i18n.num(rateZone()[0], 2) + '–' + i18n.num(rateZone()[1], 2) + ' ' + ('unit.pctWeek' | t) } }}</p>
+        <div class="eta">
+          <span class="label">{{ 'goal.eta' | t }}</span>
+          <b>{{ eta() }}</b>
+        </div>
+      </div>
+    }
+  </section>
+</main>

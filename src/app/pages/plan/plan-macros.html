@@ -1,0 +1,118 @@
+<main class="page detail-page">
+  <app-page-header [title]="'plan.macros' | t" [back]="true" />
+  <section class="section">
+    <div class="section-head">
+      <h2>{{ 'targets.title' | t }}</h2>
+    </div>
+    <div class="seg" style="margin-bottom:10px">
+      @for (m of modes; track m) {
+        <button [class.on]="data.targetMode() === m" (click)="data.targetMode.set(m)">{{ 'targets.mode.' + m | t }}</button>
+      }
+    </div>
+
+    @if (data.targetMode() === 'engine') {
+      <div class="card">
+        <p class="muted small" style="margin:0 0 12px">{{ 'targets.engineHint' | t }}</p>
+        <div class="tgrid">
+          @for (k of macroKeys; track k) {
+            <div class="tcell">
+              <div class="row" style="gap:6px"><span class="label">{{ 'macro.' + k | t }}</span></div>
+              <div class="value">{{ i18n.num(engine()[k]) }}<span class="unit">{{ unit(k) }}</span></div>
+            </div>
+          }
+        </div>
+        <div class="divider"></div>
+        <div class="explain small">
+          <div class="spread"><span class="muted mk-l">@if (data.lastCheckIn(); as c) {{{ 'targets.expenditureAt' | t: { d: i18n.date(c.date) } }}} @else {{{ 'targets.expenditure' | t }}}</span><span class="num">{{ i18n.num(ciExp()) }} {{ 'unit.kcal' | t }}</span></div>
+          <div class="spread"><span class="muted">{{ 'targets.goalAdj' | t }}</span><span class="num">{{ energyDelta() > 0 ? '+' : '' }}{{ i18n.num(energyDelta()) }} {{ 'unit.kcal' | t }}</span></div>
+        </div>
+        <div class="field" style="margin:14px 0 0">
+          <span>{{ 'targets.proteinPerKg' | t }}</span>
+          <div class="spread" style="align-items:baseline">
+            <span class="value">{{ i18n.num(proteinPerKg(), 1) }}<span class="unit">{{ 'unit.gPerKg' | t }}</span></span>
+            @if (data.proteinPerKg() !== null) {
+              <button class="link" (click)="data.proteinPerKg.set(null)">{{ 'targets.reset' | t }}</button>
+            }
+          </div>
+          <input type="range" min="1" max="3" step="0.1" [style.--z0]="zone(proteinZone()[0], 1, 3)" [style.--z1]="zone(proteinZone()[1], 1, 3)" [ngModel]="proteinPerKg()" (ngModelChange)="data.proteinPerKg.set(+$event)" [attr.aria-label]="'targets.proteinPerKg' | t" />
+          <div class="spread muted small"><span>{{ i18n.num(1, 1) }}</span><span>{{ i18n.num(3, 1) }}</span></div>
+          <p class="rec small"><i class="zdot"></i>{{ 'targets.recommended' | t: { v: i18n.num(proteinZone()[0], 1) + '–' + i18n.num(proteinZone()[1], 1) + ' ' + ('unit.gPerKg' | t) } }}</p>
+        </div>
+        <div class="field" style="margin:14px 0 0">
+          <span>{{ 'targets.fatPct' | t }}</span>
+          <div class="spread" style="align-items:baseline">
+            <span class="value">{{ i18n.num(fatPct()) }}<span class="unit">% · {{ i18n.num(engine().fat) }} {{ 'unit.g' | t }}</span></span>
+            @if (data.fatPct() !== null) {
+              <button class="link" (click)="data.fatPct.set(null)">{{ 'targets.reset' | t }}</button>
+            }
+          </div>
+          <input type="range" min="5" max="50" step="1" [style.--z0]="zone(20, 5, 50)" [style.--z1]="zone(35, 5, 50)" [ngModel]="fatPct()" (ngModelChange)="data.fatPct.set(+$event)" [attr.aria-label]="'targets.fatPct' | t" />
+          <div class="spread muted small"><span>5%</span><span>50%</span></div>
+          <p class="rec small"><i class="zdot"></i>{{ 'targets.recommended' | t: { v: '20–35%' } }}</p>
+          <p class="muted small" style="margin:6px 0 0">{{ 'targets.fatHint' | t }}</p>
+        </div>
+        <div class="divider"></div>
+        <div class="field" style="margin-bottom:8px">
+          <span>{{ 'checkin.day' | t }}</span>
+          <div class="chips">
+            @for (d of weekdays(); track $index) {
+              <button class="chip" [class.on]="data.checkInDay() === $index" (click)="data.checkInDay.set($index)">{{ d }}</button>
+            }
+          </div>
+        </div>
+        <div class="spread small">
+          <span class="muted">
+            {{ checkInText() }}
+            @if (data.lastCheckIn(); as c) {
+              <span style="display:block">{{ 'checkin.last' | t: { d: i18n.date(c.date) } }}</span>
+            }
+          </span>
+          <button class="btn" [disabled]="!data.checkInStatus().canUpdate" (click)="data.checkInNow()">
+            <app-icon name="refresh" [size]="15" />{{ 'checkin.now' | t }}
+          </button>
+        </div>
+        @if (!data.checkInStatus().canUpdate) {
+          <p class="muted small" style="margin:6px 0 0">{{ 'checkin.minDays' | t }}</p>
+        }
+        <button class="btn block" style="margin-top:14px" (click)="copyEngine()">{{ 'targets.copyToManual' | t }}</button>
+      </div>
+    } @else {
+      <div class="card">
+        <label class="list-row" style="padding-top:0">
+          <span>{{ 'targets.perWeekday' | t }}</span>
+          <input type="checkbox" class="switch" [checked]="perWeekday()" (change)="togglePerWeekday()" />
+        </label>
+
+        @if (!perWeekday()) {
+          <div class="grid-2" style="margin-top:12px">
+            @for (k of macroKeys; track k) {
+              <label class="field">
+                <span class="row" style="gap:6px">{{ 'macro.' + k | t }} ({{ unit(k) }})</span>
+                <input class="input num" type="number" inputmode="decimal" [ngModel]="manual()[k].value" (ngModelChange)="setManual(k, $event)" />
+              </label>
+            }
+          </div>
+          <p class="muted small" style="margin:0">{{ 'targets.fromMacros' | t: { kcal: i18n.num(manualKcalFromMacros()) } }}</p>
+        } @else {
+          <div class="wtable">
+            <div class="wrow head">
+              <span></span>
+              @for (k of macroKeys; track k) {
+                <span>{{ (k === 'kcal' ? 'unit.kcal' : 'macro.' + k.charAt(0)) | t }}</span>
+              }
+            </div>
+            @for (d of weekdays(); track $index; let i = $index) {
+              <div class="wrow">
+                <span class="muted">{{ d }}</span>
+                @for (k of macroKeys; track k) {
+                  <input class="input num" type="number" inputmode="decimal" [ngModel]="manual()[k].week[i]" (ngModelChange)="setManualDay(k, i, $event)" [attr.aria-label]="d + ' ' + ('macro.' + k | t)" />
+                }
+              </div>
+            }
+            <p class="muted small" style="margin:8px 0 0">{{ 'targets.columns' | t }}</p>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</main>

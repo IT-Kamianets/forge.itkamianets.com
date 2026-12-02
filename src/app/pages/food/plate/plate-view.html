@@ -1,0 +1,85 @@
+<div class="pv">
+  <div class="scroll" (click)="editKey.set(null)">
+    <div class="spread">
+      <h3 class="display ptitle">{{ 'plate.title' | t }}</h3>
+      @if (store.plate().length) {
+        <span class="muted small">{{ store.hourLabel() }} · {{ store.dayLabel() }}</span>
+      }
+    </div>
+
+    @if (!store.plate().length) {
+      <div class="card emptyc">
+        <b>{{ 'plate.empty.title' | t }}</b>
+        <p class="muted small">{{ 'plate.hint' | t }}</p>
+        <button class="btn primary" (click)="store.view.set('add')">{{ 'food.add' | t }}</button>
+      </div>
+    } @else {
+      <div class="card list">
+        @for (p of store.plate(); track p.key) {
+          <div class="item">
+            <app-swipe-row [leftLabel]="'common.delete' | t" (swipedLeft)="remove(p.key)">
+              <div class="prow" (click)="open(p); $event.stopPropagation()" role="button" tabindex="0" (keydown.enter)="open(p)">
+                <span class="emoji">{{ emoji(p) }}</span>
+                <span class="fname">
+                  <span class="nm">{{ name(p) }}</span>
+                  <span class="muted small num meta">
+                    @if (p.food && p.amount.unit) {
+                      <span class="amt">{{ store.fmt(p.amount.grams) }} {{ store.baseUnit(p.food) }}</span>
+                    }
+                    <app-macro-line [m]="macros(p)" />
+                  </span>
+                </span>
+                <button class="abox" [class.on]="editKey() === p.key" [disabled]="!p.food" (click)="edit(p, $event)" [attr.aria-label]="'food.amount' | t">
+                  <b class="num">{{ parts(p).n }}</b><span class="muted tiny">{{ parts(p).u }}</span>
+                </button>
+                <button class="hit" (click)="remove(p.key); $event.stopPropagation()" [attr.aria-label]="'common.delete' | t"><span class="dot"><app-icon name="close" [size]="14" /></span></button>
+              </div>
+            </app-swipe-row>
+          </div>
+        }
+      </div>
+
+      <div class="spread nhead">
+        <b>{{ 'plate.nutrition' | t }}</b>
+        <div class="seg" style="width:170px">
+          <button [class.on]="scope() === 'plate'" (click)="scope.set('plate'); $event.stopPropagation()">{{ 'plate.title' | t }}</button>
+          <button [class.on]="scope() === 'day'" (click)="scope.set('day'); $event.stopPropagation()">{{ 'hero.day' | t }}</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        @for (k of keys; track k) {
+          <div class="card mini">
+            <span class="label">{{ 'macro.' + k | t }}</span>
+            <b class="num">{{ i18n.num(totals()[k], k === 'kcal' ? 0 : 1) }} <span class="muted small">/ {{ i18n.num(store.targets()[k]) }}</span></b>
+            <app-bar [value]="totals()[k]" [max]="store.targets()[k]" [color]="'var(--' + k + ')'" [height]="4" />
+          </div>
+        }
+      </div>
+      <label class="card switch-row" (click)="$event.stopPropagation()">
+        <span>{{ 'plate.allNutrients' | t }}</span>
+        <input type="checkbox" class="switch" [checked]="allNutrients()" (change)="allNutrients.set($any($event.target).checked)" />
+      </label>
+      @if (allNutrients()) {
+        <div class="card" (click)="$event.stopPropagation()"><app-nutrient-breakdown [values]="values()" [date]="store.date()" /></div>
+      }
+    }
+  </div>
+
+  <div class="bottom">
+    @if (editing(); as e) {
+      <app-amount-pad
+        [food]="e.food!"
+        [amount]="e.amount"
+        (amountChange)="store.setItemAmount(e.key, $event)"
+        [primaryLabel]="'common.done' | t"
+        (primary)="editKey.set(null)"
+        (hide)="editKey.set(null)"
+      />
+    } @else {
+      <button class="btn block" style="margin-bottom:8px" (click)="store.view.set('add')"><app-icon name="plus" [size]="17" />{{ 'food.add' | t }}</button>
+      @if (store.plate().length) {
+        <button class="btn primary block" (click)="store.logPlate()">{{ 'plate.logBig' | t }}</button>
+      }
+    }
+  </div>
+</div>

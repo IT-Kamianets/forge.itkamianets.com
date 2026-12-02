@@ -1,0 +1,73 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild lightningcss
+        run: npm rebuild lightningcss
+
+      - name: Build Angular web app
+        env:
+          NG_CLI_ANALYTICS: 'false'
+        run: npm run build
+
+      - name: Add Android platform with Capacitor
+        env:
+          CI: 'true'
+          CAPACITOR_TELEMETRY: 'false'
+        run: |
+          npx @capacitor/cli add android || true
+
+      - name: Configure Android permissions and sync
+        env:
+          CI: 'true'
+          CAPACITOR_TELEMETRY: 'false'
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+              sed -i '/<application/i \    <uses-permission android:name="android.permission.CAMERA" />' "$MANIFEST"
+            fi
+          fi
+          npx @capacitor/cli sync android
+
+      - name: Build Debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK to Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: diet-app-android-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,94 @@
+@let dr = d();
+<div class="conf">
+  <div class="hrow">
+    <button class="icon-btn" (click)="back()" [attr.aria-label]="'common.back' | t"><app-icon name="left" [size]="18" /></button>
+    <b class="title">{{ store.emoji(dr.food) }} {{ store.foodName(dr.food) }}</b>
+    @if (dr.mode === 'entry') {
+      <button class="pill tp" (click)="store.timeSheet.set(true)">
+        <span class="muted tiny">{{ store.dayLabel() }}</span><b class="num">{{ dr.time }}</b>
+      </button>
+    } @else {
+      <button class="pill tp" (click)="store.dateSheet.set(true)">
+        <span class="muted tiny">{{ store.dayLabel() }}</span><b class="num">{{ store.hourLabel() }}</b>
+      </button>
+    }
+    @if (dr.mode !== 'new') {
+      <button class="btn primary done" [disabled]="!(dr.amount.grams > 0)" (click)="store.commitDraft()">{{ 'common.done' | t }}</button>
+    }
+  </div>
+
+  <div class="body" (click)="padOpen.set(false)" tabindex="-1">
+    <div class="head">
+      @for (c of cols(); track c.k) {
+        <div class="col" [class.kc]="c.k === 'kcal'" [style.--c]="'var(--' + c.k + ')'">
+          <div class="v">
+            <b class="num">{{ i18n.num(c.value, c.k === 'kcal' ? 0 : 1) }}</b>
+            @if (c.k !== 'kcal') {
+              <span class="u">{{ 'unit.g' | t }}</span>
+            }
+          </div>
+          <span class="lab" [attr.aria-label]="'macro.' + c.k | t"><i></i>{{ (c.k === 'kcal' ? 'unit.kcal' : 'macro.' + c.k.charAt(0)) | t }}</span>
+          <div class="stack"><i class="s1" [style.width.%]="c.eaten"></i><i class="s2" [style.width.%]="c.plate"></i><i class="s3" [style.width.%]="c.draft"></i></div>
+          <span class="pc num">{{ i18n.num(c.share) }}%</span>
+        </div>
+      }
+    </div>
+    <p class="muted small cap">{{ 'amount.impact' | t }}</p>
+
+    <div class="actions">
+      @if (dr.mode === 'entry') {
+        <button (click)="store.removeEditedEntry()"><app-icon name="trash" [size]="17" />{{ 'common.delete' | t }}</button>
+      }
+      @if (dr.mode === 'plate') {
+        <button (click)="removeFromPlate()"><app-icon name="trash" [size]="17" />{{ 'common.delete' | t }}</button>
+      }
+      @if (dr.mode !== 'entry' && canCopy()) {
+        <button (click)="toCustom()"><app-icon name="copy" [size]="17" />{{ 'plate.toCustom' | t }}</button>
+      }
+      @if (isRecipe()) {
+        <button (click)="prepare()"><app-icon name="note" [size]="17" />{{ 'plate.prepare' | t }}</button>
+        <button (click)="store.explodeDraft()"><app-icon name="move" [size]="17" />{{ 'plate.explode' | t }}</button>
+      }
+      <button [class.liked]="liked()" (click)="openFavorite()"><span class="heart">{{ liked() ? '♥' : '♡' }}</span>{{ 'add.favorite' | t }}</button>
+      @if (dr.mode === 'entry') {
+        <button (click)="store.duplicateEditedEntry()"><app-icon name="copy" [size]="17" />{{ 'plate.duplicate' | t }}</button>
+      }
+    </div>
+
+    <button class="disc" [attr.aria-expanded]="showAll()" (click)="showAll.set(!showAll()); $event.stopPropagation()">
+      <span>{{ 'plate.allNutrients' | t }}</span>
+      <app-icon [name]="showAll() ? 'up' : 'down'" [size]="17" />
+    </button>
+    @if (showAll()) {
+      <div (click)="$event.stopPropagation()"><app-nutrient-breakdown [values]="values()" [date]="store.date()" /></div>
+    }
+  </div>
+
+  <div class="bottom">
+    @if (padOpen()) {
+      @if (dr.mode === 'new') {
+        <app-amount-pad
+          [food]="dr.food"
+          [amount]="dr.amount"
+          (amountChange)="store.setDraftAmount($event)"
+          [primaryLabel]="'add.logNow' | t"
+          [secondaryLabel]="'plate.add' | t"
+          (primary)="store.logPlate()"
+          (secondary)="store.commitDraft()"
+          (hide)="padOpen.set(false)"
+        />
+      } @else {
+        <app-amount-pad
+          [food]="dr.food"
+          [amount]="dr.amount"
+          (amountChange)="store.setDraftAmount($event)"
+          [primaryLabel]="'common.done' | t"
+          (primary)="store.commitDraft()"
+          (hide)="padOpen.set(false)"
+        />
+      }
+    } @else {
+      <button class="strip" (click)="padOpen.set(true)">{{ 'plate.tapToEdit' | t }}</button>
+    }
+  </div>
+</div>

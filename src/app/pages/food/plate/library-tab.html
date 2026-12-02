@@ -1,0 +1,66 @@
+<div class="row" style="gap:8px">
+  <div class="seg" style="flex:1">
+    @for (s of segs; track s.id) {
+      <button [class.on]="store.libSeg() === s.id" (click)="store.libSeg.set(s.id)">{{ s.label | t }}</button>
+    }
+  </div>
+  @if (store.libSeg() !== 'favorites') {
+    <button class="icon-btn" (click)="create()" [attr.aria-label]="'add.create' | t"><app-icon name="plus" [size]="18" /></button>
+  }
+</div>
+
+<div class="group-label">
+  <span>{{ segLabel() | t }} · {{ rows().length }}</span>
+  <label class="sortsel">
+    <span class="muted small">{{ 'plate.sort' | t }}</span>
+    <select [ngModel]="sort()" (ngModelChange)="sort.set($event)" [attr.aria-label]="'plate.sort' | t">
+      @for (s of sorts; track s.id) {
+        <option [value]="s.id">{{ s.label | t }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<div class="card list">
+  @for (r of rows(); track r.id) {
+    <div class="item">
+      <app-food-card
+        [food]="r.food"
+        [amount]="r.amount ?? null"
+        [label]="r.fav?.nickname ?? ''"
+        [emoji]="r.fav?.emoji ?? ''"
+        [menu]="true"
+        (open)="open(r)"
+        (add)="add(r)"
+        (more)="openMenu(r)"
+      />
+    </div>
+  } @empty {
+    <p class="muted small empty">{{ (store.query().trim() ? 'add.none' : store.libSeg() === 'favorites' ? 'plate.noFavs' : store.libSeg() === 'recipes' ? 'plate.noRecipes' : 'add.noMine') | t }}</p>
+  }
+</div>
+
+@if (menu(); as r) {
+  <app-sheet [title]="r.fav?.nickname || store.foodName(r.food)" (closed)="menu.set(null)">
+    @if (!confirmDelete()) {
+      <div class="menu">
+        @if (!r.fav && (r.food.source === 'mine' || r.food.source === 'recipe')) {
+          <button class="btn block" (click)="edit(r)"><app-icon name="edit" [size]="17" />{{ 'plate.edit' | t }}</button>
+        }
+        @if (!r.fav && r.food.source === 'off') {
+          <button class="btn block" (click)="toCustom(r)"><app-icon name="copy" [size]="17" />{{ 'plate.toCustom' | t }}</button>
+        }
+        @if (r.food.source === 'recipe') {
+          <button class="btn block" (click)="prepare(r)"><app-icon name="note" [size]="17" />{{ 'plate.prepare' | t }}</button>
+        }
+        <button class="btn block" (click)="confirmDelete.set(true)"><app-icon name="trash" [size]="17" />{{ (r.fav ? 'plate.removeFav' : 'common.delete') | t }}</button>
+      </div>
+    } @else {
+      <p class="center">{{ (r.fav ? 'plate.removeFav.ask' : 'plate.delete.ask') | t: { name: r.fav?.nickname || store.foodName(r.food) } }}</p>
+      <div class="grid-2">
+        <button class="btn block" (click)="confirmDelete.set(false)">{{ 'common.cancel' | t }}</button>
+        <button class="btn primary block" (click)="remove(r)">{{ (r.fav ? 'plate.removeFav' : 'common.delete') | t }}</button>
+      </div>
+    }
+  </app-sheet>
+}

@@ -1,0 +1,579 @@
+<main class="page">
+  <!-- header: ‹ day › (tap = calendar), ⋯ day actions -->
+  <header class="topbar">
+    <span class="spacer"></span>
+    <div class="datenav">
+      <button class="icon-btn flat" (click)="shift(-1)" [attr.aria-label]="'fl.prevDay' | t"><app-icon name="left" [size]="19" /></button>
+      <!-- one keyed item: a new day re-creates the title so it slides in again -->
+      @for (t of [{ key: title() }]; track t.key) {
+        <button class="date-title" [class.from-right]="slideDir() > 0" [class.from-left]="slideDir() < 0" (click)="jump.set(true)" [attr.aria-label]="'fl.pickDate' | t">{{ t.key }}</button>
+      }
+      <button class="icon-btn flat" (click)="shift(1)" [attr.aria-label]="'fl.nextDay' | t"><app-icon name="right" [size]="19" /></button>
+    </div>
+    <button class="icon-btn raised" (click)="menuOpen.set(true)" [attr.aria-label]="'fl.menuTitle' | t"><app-icon name="more" [size]="19" /></button>
+  </header>
+
+  <!-- week strip -->
+  <div class="week">
+    @for (d of week(); track d.iso) {
+      <button
+        class="wday"
+        [class.sel]="d.iso === date()"
+        [class.today]="d.iso === data.today"
+        [class.future]="d.future"
+        [attr.aria-label]="d.label"
+        [attr.aria-pressed]="d.iso === date()"
+        (click)="setDate(d.iso)"
+      >
+        <span class="wd">{{ d.wd }}</span>
+        <span class="ring" [style.--p]="d.ratio"><span>{{ d.day }}</span></span>
+        <span class="wmarks" aria-hidden="true">
+          @if (d.iso === data.today) {
+            <i class="tdot"></i>
+          }
+          @if (d.note) {
+            <i class="nbar"></i>
+          }
+        </span>
+      </button>
+    }
+  </div>
+
+  <!-- day summary: two swipeable pages (eaten / target, left) and four bars -->
+  <section
+    class="card summary"
+    [attr.aria-label]="'fl.pagerAria' | t"
+    (pointerdown)="pagerDown($event)"
+    (pointerup)="pagerUp($event, pager)"
+    (pointercancel)="pagerSwipe = undefined"
+  >
+    <div #pager class="pager" (scroll)="onPager(pager)">
+      @for (p of [0, 1]; track p) {
+        <div class="ppage">
+          @for (c of cols(); track c.key) {
+            <div class="mcol">
+              <span class="mlab">{{ c.label }}</span>
+              @if (p === 0) {
+                <b class="num">{{ i18n.num(c.eaten) }}</b>
+                <span class="msub num">/ {{ i18n.num(c.target) }}</span>
+              } @else {
+                <b class="num">{{ i18n.num(c.left) }}</b>
+                <span class="msub">{{ 'fl.left' | t }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="bars">
+      @for (c of cols(); track c.key) {
+        <app-bar [value]="c.eaten" [max]="c.target" [color]="c.color" [height]="4" />
+      }
+    </div>
+    <div class="dots">
+      @for (i of [0, 1]; track i) {
+        <button class="pdot" [class.on]="page() === i" (click)="pagerTo(pager, i)" [attr.aria-label]="'fl.page' | t: { n: i + 1 }"></button>
+      }
+    </div>
+  </section>
+
+  <!-- timeline or meals -->
+  <section class="timeline" (pointerdown)="swipeStart($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeEnd($event)" (pointercancel)="swipeCancel()">
+    @for (day of [{ key: date() }]; track day.key) {
+      <div
+        class="daybody"
+        [class.from-right]="slideDir() > 0"
+        [class.from-left]="slideDir() < 0"
+        [class.live]="swipeDx() !== 0"
+        [style.transform]="swipeDx() ? 'translateX(' + swipeDx() + 'px)' : null"
+        [style.opacity]="swipeDx() ? 1 - (swipeDx() < 0 ? -swipeDx() : swipeDx()) / 260 : null"
+      >
+        @if (isMeals()) {
+          <div class="meals-list">
+            @for (b of mealBlocks(); track b.meal.id) {
+              <section class="card meal-card" [class.empty]="!b.entries.length">
+                <div class="meal-head">
+                  <div class="meal-title">
+                    @if (b.entries.length && (mode() === 'standard' || mode() === 'selection')) {
+                      <button class="meal-name tap" [class.on]="mealState(b) === 'all'" (click)="tapGroup(b.entries)" [attr.aria-label]="'fl.selectMeal' | t: { m: b.name }">{{ b.name }}</button>
+                    } @else {
+                      <span class="meal-name">{{ b.name }}</span>
+                    }
+                    @if (b.entries.length) {
+                      <span class="totals num">
+                        <b>{{ i18n.num(b.total.kcal) }}</b> {{ 'unit.kcal' | t }}
+                        <span class="muted">
+                          · <span class="ml">{{ 'macro.p' | t }}</span> {{ i18n.num(b.total.protein) }} · <span class="ml">{{ 'macro.f' | t }}</span> {{ i18n.num(b.total.fat) }} ·
+                          <span class="ml">{{ 'macro.c' | t }}</span> {{ i18n.num(b.total.carbs) }}
+                        </span>
+                      </span>
+                    }
+                  </div>
+                  @switch (mode()) {
+                    @case ('standard') {
+                      <button class="hbtn" (click)="openAddMeal(b.meal)" [attr.aria-label]="'fl.addToMeal' | t: { m: b.name }"><app-icon name="plus" [size]="16" /></button>
+                    }
+                    @case ('selection') {
+                      @if (b.entries.length) {
+                        <button class="hbtn check" [class.on]="mealState(b) !== 'none'" (click)="toggleGroup(b.entries)" [attr.aria-label]="'fl.selectMeal' | t: { m: b.name }">
+                          @if (mealState(b) === 'all') {
+                            <app-icon name="check" [size]="15" [stroke]="3" />
+                          } @else if (mealState(b) === 'some') {
+                            <app-icon name="minus" [size]="15" [stroke]="3" />
+                          }
+                        </button>
+                      }
+                    }
+                    @case ('copy') {
+                      <button class="hbtn" (click)="pasteToMeal(b.meal)" [attr.aria-label]="'fl.pasteToMeal' | t: { m: b.name }"><app-icon name="paste" [size]="16" /></button>
+                    }
+                    @case ('move') {
+                      <button class="hbtn" (click)="pasteToMeal(b.meal)" [attr.aria-label]="'fl.moveToMeal' | t: { m: b.name }"><app-icon name="moveHere" [size]="16" /></button>
+                    }
+                  }
+                </div>
+                @if (b.entries.length) {
+                  <div class="meal-entries">
+                    @for (r of b.entries; track r.e.id) {
+                      <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: r }" />
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        } @else {
+          @for (b of blocks(); track b.hour; let first = $first; let last = $last) {
+            <div class="hour" [class.empty]="!b.entries.length" [class.now]="b.now" [class.first]="first" [class.last]="last">
+              <div class="rail">
+                @if (b.entries.length && (mode() === 'standard' || mode() === 'selection')) {
+                  <button class="bubble num tap" [class.on]="hourState(b) === 'all'" (click)="tapHour(b)" [attr.aria-label]="'fl.selectHour' | t: { h: hh(b.hour) }">{{ hh(b.hour) }}</button>
+                } @else {
+                  <span class="bubble num">{{ hh(b.hour) }}</span>
+                }
+              </div>
+              <div class="slot">
+                <div class="hour-head">
+                  @switch (mode()) {
+                    @case ('standard') {
+                      <button class="hbtn" (click)="openAdd(b.hour)" [attr.aria-label]="'fl.addAt' | t: { h: hh(b.hour) }"><app-icon name="plus" [size]="16" /></button>
+                    }
+                    @case ('selection') {
+                      @if (b.entries.length) {
+                        <button class="hbtn check" [class.on]="hourState(b) !== 'none'" (click)="toggleHour(b)" [attr.aria-label]="'fl.selectHour' | t: { h: hh(b.hour) }">
+                          @if (hourState(b) === 'all') {
+                            <app-icon name="check" [size]="15" [stroke]="3" />
+                          } @else if (hourState(b) === 'some') {
+                            <app-icon name="minus" [size]="15" [stroke]="3" />
+                          }
+                        </button>
+                      }
+                    }
+                    @case ('copy') {
+                      <button class="hbtn" (click)="pasteAt(b.hour)" [attr.aria-label]="'fl.pasteAt' | t: { h: hh(b.hour) }"><app-icon name="paste" [size]="16" /></button>
+                    }
+                    @case ('move') {
+                      <button class="hbtn" (click)="pasteAt(b.hour)" [attr.aria-label]="'fl.moveAt' | t: { h: hh(b.hour) }"><app-icon name="moveHere" [size]="16" /></button>
+                    }
+                  }
+                  @if (b.entries.length) {
+                    <span class="totals num">
+                      <b>{{ i18n.num(b.total.kcal) }}</b> {{ 'unit.kcal' | t }}
+                      <span class="muted">
+                        · <span class="ml">{{ 'macro.p' | t }}</span> {{ i18n.num(b.total.protein) }} · <span class="ml">{{ 'macro.f' | t }}</span> {{ i18n.num(b.total.fat) }} ·
+                        <span class="ml">{{ 'macro.c' | t }}</span> {{ i18n.num(b.total.carbs) }}
+                      </span>
+                    </span>
+                  }
+                </div>
+
+                @for (r of b.entries; track r.e.id) {
+                  <ng-container *ngTemplateOutlet="entryCard; context: { $implicit: r }" />
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-day">
+              <p class="muted">{{ 'fl.empty' | t }}</p>
+              <button class="btn primary" (click)="openAdd(defaultHour())"><app-icon name="plus" [size]="17" [stroke]="2.4" />{{ 'fl.emptyBtn' | t }}</button>
+            </div>
+          }
+        }
+      </div>
+    }
+  </section>
+
+  <!-- shared entry card for both timeline and meals views -->
+  <ng-template #entryCard let-r>
+    <div class="entry" [class.picked]="isPicked(r.e.id)">
+      @if (mode() === 'standard') {
+        <button class="del" [style.visibility]="offset(r.e.id) > 0 ? null : 'hidden'" (click)="removeEntries(date(), [r.e.id])" [attr.aria-label]="'common.delete' | t"><app-icon name="trash" [size]="20" /></button>
+      }
+      <div
+        class="face"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="mode() === 'standard' ? ('fl.edit' | t) + ': ' + r.name : r.name"
+        [class.dragging]="dragX()?.id === r.e.id"
+        [class.selecting]="mode() !== 'standard' && isSourceDay()"
+        [style.transform]="'translateX(' + offset(r.e.id) + 'px)'"
+        (pointerdown)="cardDown($event, r.e.id)"
+        (pointermove)="cardMove($event)"
+        (pointerup)="cardUp()"
+        (pointercancel)="cardUp()"
+        (contextmenu)="$event.preventDefault()"
+        (click)="tapCard(r.e)"
+        (keydown.enter)="tapCard(r.e)"
+      >
+        @if (mode() !== 'standard' && isSourceDay()) {
+          <span class="radio" [class.on]="isPicked(r.e.id)"><app-icon name="check" [size]="14" [stroke]="3" /></span>
+        }
+        <span class="emoji">{{ r.emoji }}</span>
+        <span class="iname">
+          <span class="nm">{{ r.name }}</span>
+          <span class="mline num">
+            <b class="kc">{{ i18n.num(r.m.kcal) }} {{ 'unit.kcal' | t }}</b>
+            @if (data.timeline().showItemMacros) {
+              <span><span class="ml p">{{ 'macro.p' | t }}</span> {{ i18n.num(r.m.protein) }}</span>
+              <span><span class="ml f">{{ 'macro.f' | t }}</span> {{ i18n.num(r.m.fat) }}</span>
+              <span><span class="ml c">{{ 'macro.c' | t }}</span> {{ i18n.num(r.m.carbs) }}</span>
+            }
+          </span>
+          <span class="muted small num">{{ r.amount }}@if (r.showTime) {<span> · {{ r.showTime }}</span>}</span>
+        </span>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- notes and more -->
+  <section class="card side">
+    <div class="spread">
+      <h2>{{ 'fl.notes' | t }}</h2>
+      <button class="icon-btn" (click)="noteOpen.set(true)" [attr.aria-label]="'fl.editNote' | t"><app-icon [name]="note() ? 'edit' : 'plus'" [size]="16" /></button>
+    </div>
+    <p class="note" [class.muted]="!note()">{{ note() || ('fl.noNotes' | t) }}</p>
+  </section>
+
+  <section class="card side">
+    <h2>{{ 'fl.moreTitle' | t }}</h2>
+    <button class="list-row menu-row" [disabled]="!entries().length" (click)="showOverview()">
+      <span>{{ 'fl.overview' | t }}</span><app-icon name="right" [size]="17" />
+    </button>
+    <button class="list-row menu-row" (click)="settingsOpen.set(true)">
+      <span>{{ 'fl.settings' | t }}</span><app-icon name="right" [size]="17" />
+    </button>
+  </section>
+</main>
+
+<!-- bottom bar in selection / copy / move mode (the search pill hides) -->
+@if (mode() !== 'standard') {
+  <div class="selbar" role="toolbar" [attr.aria-label]="'fl.mode.' + mode() | t">
+    <div class="sel-top">
+      <button
+        class="icon-btn who-btn"
+        (click)="mode() === 'selection' ? endSelect() : mode.set('selection')"
+        [attr.aria-label]="(mode() === 'selection' ? 'fl.exitSelect' : 'fl.backToSelect') | t"
+      >
+        <app-icon [name]="mode() === 'selection' ? 'close' : 'left'" [size]="18" />
+      </button>
+      <span class="who">
+        <b>{{ 'fl.mode.' + mode() | t }}</b>
+        <span class="muted small">{{ countText(selCount()) }}</span>
+      </span>
+    </div>
+    <div class="sel-acts">
+      @switch (mode()) {
+        @case ('selection') {
+          <button class="sa" (click)="startCopy()"><app-icon name="copy" [size]="21" /><span>{{ 'fl.act.copy' | t }}</span></button>
+          <button class="sa" (click)="startMove()"><app-icon name="move" [size]="21" /><span>{{ 'fl.act.move' | t }}</span></button>
+          <button class="sa" (click)="deleteSelected()"><app-icon name="trash" [size]="21" /><span>{{ 'fl.act.remove' | t }}</span></button>
+          <button class="sa" (click)="moreOpen.set(true)"><app-icon name="more" [size]="21" /><span>{{ 'fl.act.more' | t }}</span></button>
+        }
+        @case ('copy') {
+          <button class="sa main" (click)="pasteHere(false)"><app-icon name="paste" [size]="21" /><span>{{ 'fl.act.pasteHere' | t }}</span></button>
+          <button class="sa" (click)="targetsOpen.set(true)"><app-icon name="more" [size]="21" /><span>{{ 'fl.act.options' | t }}</span></button>
+        }
+        @case ('move') {
+          <button class="sa main" (click)="moveHere()"><app-icon name="moveHere" [size]="21" /><span>{{ 'fl.act.moveHere' | t }}</span></button>
+          <button class="sa" (click)="targetsOpen.set(true)"><app-icon name="more" [size]="21" /><span>{{ 'fl.act.options' | t }}</span></button>
+        }
+      }
+    </div>
+  </div>
+}
+
+@if (toast(); as tt) {
+  <div class="toast" role="status">
+    <span>{{ tt.text }}</span>
+    @if (tt.undo) {
+      <button (click)="undo()">{{ 'fl.undo' | t }}</button>
+    }
+  </div>
+}
+
+@if (addOpen()) {
+  <app-add-food [date]="date()" [hour]="addHour()" [meal]="addMeal()" [start]="$any(addStart())" [edit]="edit()" (logged)="onLogged($event)" (closed)="closeAdd()" />
+}
+
+@if (viewing(); as list) {
+  <app-view-items [entries]="list" [date]="date()" (closed)="viewing.set(null)" />
+}
+
+@if (jump()) {
+  <app-calendar-jump [date]="date()" [progress]="ratio" [hasNote]="hasNote" (picked)="setDate($event); jump.set(false)" (closed)="jump.set(false)" />
+}
+
+@if (datesOpen()) {
+  <app-calendar-multi [title]="'fl.datesTitle' | t" (picked)="copyToDates($event)" (closed)="datesOpen.set(false)" />
+}
+
+@if (dateTimeOpen()) {
+  <app-date-time-sheet
+    [date]="date()"
+    [hour]="nowHour()"
+    [meals]="isMeals() ? mealOptions() : []"
+    [title]="(mode() === 'move' ? 'fl.moveTitle' : 'fl.copyTitle') | t"
+    (picked)="copyToDateTime($event)"
+    (closed)="dateTimeClosed()"
+  />
+}
+
+@if (timeOpen()) {
+  <app-time-sheet [time]="timeInit()" [title]="'fl.timeTitle' | t" (picked)="applyTime($event)" (closed)="timeOpen.set(false)" />
+}
+
+<!-- copy / move: where to -->
+@if (targetsOpen()) {
+  <app-sheet [title]="(mode() === 'move' ? 'fl.tg.moveTitle' : 'fl.tg.copyTitle') | t" (closed)="targetsOpen.set(false)">
+    <div class="card menu big">
+      <button class="list-row menu-row tg" (click)="target('now')">
+        <span class="tgi"><app-icon name="bolt" [size]="20" /></span>
+        <span class="tgt"><b>{{ 'fl.act.toNow' | t }}</b><span class="muted small num">{{ 'fl.tg.nowSub' | t: { h: hh(nowHour()) } }}</span></span>
+      </button>
+      <button class="list-row menu-row tg" (click)="target(0)">
+        <span class="tgi num">{{ +data.today.slice(8) }}</span>
+        <span class="tgt"><b>{{ 'fl.act.toToday' | t }}</b><span class="muted small">{{ i18n.date(data.today, { weekday: 'long', day: 'numeric', month: 'long' }) }}</span></span>
+      </button>
+      <button class="list-row menu-row tg" (click)="target(1)">
+        <span class="tgi num">{{ +tomorrow().slice(8) }}</span>
+        <span class="tgt"><b>{{ 'fl.act.toTomorrow' | t }}</b><span class="muted small">{{ i18n.date(tomorrow(), { weekday: 'long', day: 'numeric', month: 'long' }) }}</span></span>
+      </button>
+      @if (mode() === 'copy') {
+        <button class="list-row menu-row tg" (click)="targetDates()">
+          <span class="tgi"><app-icon name="copy" [size]="20" /></span>
+          <span class="tgt"><b>{{ 'fl.act.toDates' | t }}</b><span class="muted small">{{ 'fl.tg.datesSub' | t }}</span></span>
+        </button>
+      }
+      <button class="list-row menu-row tg" (click)="targetDateTime()">
+        <span class="tgi"><app-icon name="clock" [size]="20" /></span>
+        <span class="tgt"><b>{{ 'fl.act.toDateTime' | t }}</b><span class="muted small">{{ 'fl.tg.dateTimeSub' | t }}</span></span>
+      </button>
+      <button class="list-row menu-row tg" (click)="targetsOpen.set(false)">
+        <span class="tgi"><app-icon name="paste" [size]="20" /></span>
+        <span class="tgt"><b>{{ 'fl.tg.diary' | t }}</b><span class="muted small">{{ 'fl.tg.diarySub' | t }}</span></span>
+      </button>
+      @if (mode() === 'copy') {
+        <button class="list-row menu-row tg" (click)="targetMulti()">
+          <span class="tgi"><app-icon name="plus" [size]="20" /></span>
+          <span class="tgt"><b>{{ 'fl.act.multiPaste' | t }}</b><span class="muted small">{{ 'fl.tg.multiSub' | t }}</span></span>
+        </button>
+      }
+    </div>
+  </app-sheet>
+}
+
+<!-- selection: the less common actions -->
+@if (moreOpen()) {
+  <app-sheet [title]="countText(selCount())" (closed)="moreOpen.set(false)">
+    <div class="card menu big">
+      <button class="list-row menu-row tg" (click)="viewSelected()">
+        <span class="tgi"><app-icon name="eye" [size]="20" /></span><span class="tgt"><b>{{ 'fl.act.view' | t }}</b></span>
+      </button>
+      @if (selCount() === 1) {
+        <button class="list-row menu-row tg" (click)="editSelected()">
+          <span class="tgi"><app-icon name="edit" [size]="20" /></span><span class="tgt"><b>{{ 'fl.edit' | t }}</b></span>
+        </button>
+      }
+      <button class="list-row menu-row tg" (click)="openTime()">
+        <span class="tgi"><app-icon name="clock" [size]="20" /></span><span class="tgt"><b>{{ 'fl.act.time' | t }}</b></span>
+      </button>
+      @if (selCount() > 1) {
+        <button class="list-row menu-row tg" (click)="createRecipe()">
+          <span class="tgi"><app-icon name="book" [size]="20" /></span><span class="tgt"><b>{{ 'fl.act.recipe' | t }}</b></span>
+        </button>
+      }
+      <button class="list-row menu-row tg" (click)="selectAll(); moreOpen.set(false)">
+        <span class="tgi"><app-icon name="check" [size]="20" /></span><span class="tgt"><b>{{ 'fl.act.selectAll' | t }}</b></span>
+      </button>
+    </div>
+  </app-sheet>
+}
+
+<!-- diary layout and display preferences, shared by the menu and "customise" sheets -->
+<ng-template #prefs>
+  <div class="pref-layout">
+    <span class="muted small">{{ 'fl.layout' | t }}</span>
+    <div class="seg">
+      <button type="button" [class.on]="!isMeals()" (click)="setLayout('timeline')">{{ 'fl.layout.timeline' | t }}</button>
+      <button type="button" [class.on]="isMeals()" (click)="setLayout('meals')">{{ 'fl.layout.meals' | t }}</button>
+    </div>
+  </div>
+  @if (!isMeals()) {
+    <button class="list-row menu-row" (click)="openHours()">
+      <span>{{ 'fl.visibleHours' | t }}</span>
+      <span class="row muted small">{{ hoursSummary() }}<app-icon name="right" [size]="16" /></span>
+    </button>
+  } @else {
+    <button class="list-row menu-row" (click)="openMeals()">
+      <span>{{ 'fl.mealsTitle' | t }}</span>
+      <span class="row muted small">{{ 'fl.mealsCount' | t: { n: enabledMealsCount() } }}<app-icon name="right" [size]="16" /></span>
+    </button>
+  }
+  <label class="list-row">
+    <span>{{ 'fl.hideDetails' | t }}</span>
+    <input type="checkbox" class="switch" [checked]="!data.timeline().showItemMacros" (change)="setTimeline({ showItemMacros: !data.timeline().showItemMacros })" />
+  </label>
+  @if (!isMeals()) {
+    <label class="list-row">
+      <span>{{ 'fl.hideEmpty' | t }}</span>
+      <input type="checkbox" class="switch" [checked]="!data.timeline().showEmpty" (change)="setTimeline({ showEmpty: !data.timeline().showEmpty })" />
+    </label>
+  }
+</ng-template>
+
+@if (menuOpen()) {
+  <app-sheet [title]="'fl.menuTitle' | t" (closed)="menuOpen.set(false)">
+    <div class="card menu">
+      <button class="list-row menu-row" [disabled]="!entries().length" (click)="copyDay()">
+        <span>{{ 'fl.copyDay' | t }}</span><app-icon name="copy" [size]="17" />
+      </button>
+      <button class="list-row menu-row" [disabled]="!entries().length" (click)="selectAll()">
+        <span>{{ 'select.all' | t }}</span><app-icon name="check" [size]="17" />
+      </button>
+      <button class="list-row menu-row" [disabled]="!data.isLogged(prevDay())" (click)="copyPrevDay()">
+        <span>{{ 'select.copyPrevDay' | t }}</span><app-icon name="copy" [size]="17" />
+      </button>
+      <button class="list-row menu-row" (click)="menuOpen.set(false); noteOpen.set(true)">
+        <span>{{ 'food.notes' | t }}</span><app-icon name="note" [size]="17" />
+      </button>
+      <button class="list-row menu-row" [disabled]="!entries().length" (click)="menuOpen.set(false); clearOpen.set(true)">
+        <span>{{ 'fl.clearDay' | t }}</span><app-icon name="trash" [size]="17" />
+      </button>
+    </div>
+    <div class="card menu">
+      <ng-container *ngTemplateOutlet="prefs" />
+    </div>
+  </app-sheet>
+}
+
+@if (settingsOpen()) {
+  <app-sheet [title]="'fl.settings' | t" (closed)="settingsOpen.set(false)">
+    <div class="card menu">
+      <ng-container *ngTemplateOutlet="prefs" />
+    </div>
+  </app-sheet>
+}
+
+@if (mealsOpen()) {
+  <app-sheet [title]="'fl.mealsTitle' | t" [tall]="true" (closed)="mealsOpen.set(false)">
+    <p class="muted small" style="margin:0 0 12px">{{ 'fl.mealsHint' | t }}</p>
+    <div class="add-meal-row">
+      <input
+        class="input"
+        [placeholder]="'fl.mealCustomPlaceholder' | t"
+        [ngModel]="newMealName()"
+        (ngModelChange)="newMealName.set($event)"
+        (keydown.enter)="addCustomMeal()"
+      />
+      <button type="button" class="btn primary" [disabled]="!newMealName().trim()" (click)="addCustomMeal()" [attr.aria-label]="'fl.mealAdd' | t">
+        <app-icon name="plus" [size]="18" />
+      </button>
+    </div>
+    <div class="card menu meals-mgr">
+      @for (m of mealsList(); track m.id; let i = $index, last = $last) {
+        <div class="list-row meal-mgr-row">
+          <span class="meal-mgr-name" [class.muted]="!m.enabled">{{ mealName(m) }}</span>
+          <div class="row" style="gap:4px">
+            <button type="button" class="icon-btn sm" [disabled]="i === 0" (click)="moveMeal(i, -1)" [attr.aria-label]="'common.up' | t"><app-icon name="up" [size]="14" /></button>
+            <button type="button" class="icon-btn sm" [disabled]="last" (click)="moveMeal(i, 1)" [attr.aria-label]="'common.down' | t"><app-icon name="down" [size]="14" /></button>
+            @if (m.custom) {
+              <button type="button" class="icon-btn sm" (click)="removeCustomMeal(m.id)" [attr.aria-label]="'common.delete' | t"><app-icon name="trash" [size]="15" /></button>
+            }
+            <input
+              type="checkbox"
+              class="switch"
+              [checked]="m.enabled"
+              [disabled]="m.enabled && enabledMealsCount() <= 1"
+              (change)="toggleMeal(m.id)"
+              [attr.aria-label]="mealName(m)"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  </app-sheet>
+}
+
+@if (noteOpen()) {
+  <app-sheet [title]="'food.notes' | t" (closed)="noteOpen.set(false)">
+    <textarea class="input" rows="5" [placeholder]="'food.notesPlaceholder' | t" [ngModel]="note()" (ngModelChange)="setNote($event)"></textarea>
+    <button class="btn primary block" style="margin-top: 12px" (click)="noteOpen.set(false)">{{ 'common.done' | t }}</button>
+  </app-sheet>
+}
+
+@if (clearOpen()) {
+  <div class="dialog-backdrop" (click)="clearOpen.set(false)">
+    <div class="dialog" role="alertdialog" (click)="$event.stopPropagation()">
+      <h3>{{ 'fl.clearDay' | t }}</h3>
+      <p>{{ 'fl.clearBody' | t }}</p>
+      <div class="grid-2">
+        <button class="btn block" (click)="clearOpen.set(false)">{{ 'common.cancel' | t }}</button>
+        <button class="btn primary block" (click)="clearDay()">{{ 'common.clear' | t }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (hoursOpen()) {
+  <div class="dialog-backdrop" (click)="hoursOpen.set(false)">
+    <div class="dialog" role="dialog" (click)="$event.stopPropagation()">
+      <h3>{{ 'fl.visibleHours' | t }}</h3>
+      <div class="seg">
+        <button [class.on]="draftMode() === 'all'" (click)="draftMode.set('all')">{{ 'fl.hours.all' | t }}</button>
+        <button [class.on]="draftMode() === 'range'" (click)="draftMode.set('range')">{{ 'fl.hours.range' | t }}</button>
+        <button [class.on]="draftMode() === 'specific'" (click)="draftMode.set('specific')">{{ 'fl.hours.specific' | t }}</button>
+      </div>
+      <div class="hours-body">
+        @switch (draftMode()) {
+          @case ('all') {
+            <p class="muted">{{ 'fl.hours.allHint' | t }}</p>
+          }
+          @case ('range') {
+            <label class="field">
+              <span class="spread"><span>{{ 'fl.hours.start' | t }}</span><b class="num">{{ hh(draftStart()) }}</b></span>
+              <input type="range" min="0" max="23" step="1" [value]="draftStart()" (input)="setStart(+$any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span class="spread"><span>{{ 'fl.hours.end' | t }}</span><b class="num">{{ hh(draftEnd()) }}</b></span>
+              <input type="range" min="0" max="23" step="1" [value]="draftEnd()" (input)="setEnd(+$any($event.target).value)" />
+            </label>
+          }
+          @case ('specific') {
+            <div class="hour-grid">
+              @for (h of hours; track h) {
+                <button class="chip num" [class.on]="draftHours().has(h)" (click)="toggleDraft(h)">{{ hh(h) }}</button>
+              }
+            </div>
+          }
+        }
+        @if (draftMode() !== 'all') {
+          <p class="muted small">{{ 'fl.hours.entriesHint' | t }}</p>
+        }
+      </div>
+      <div class="grid-2">
+        <button class="btn block" (click)="hoursOpen.set(false)">{{ 'common.cancel' | t }}</button>
+        <button class="btn primary block" (click)="saveHours()">{{ 'common.save' | t }}</button>
+      </div>
+    </div>
+  </div>
+}

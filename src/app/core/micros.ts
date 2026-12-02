@@ -1,0 +1,72 @@
+import { MicroDef } from './models';
+
+// Demo defaults for an adult man; the real targets come later.
+export const MICROS: MicroDef[] = [
+  { key: 'fiber', group: 'carbs', unit: 'g', name: { en: 'Fiber', uk: 'Клітковина' }, target: 35, min: 30, max: 60 },
+  { key: 'sugar', group: 'carbs', unit: 'g', name: { en: 'Sugars', uk: 'Цукри' }, target: 60, min: 0, max: 90 },
+  { key: 'addedSugar', group: 'carbs', unit: 'g', name: { en: 'Added sugars', uk: 'Доданий цукор' }, target: 25, min: 0, max: 50 },
+  { key: 'starch', group: 'carbs', unit: 'g', name: { en: 'Starch', uk: 'Крохмаль' }, target: 200, min: 100, max: 300 },
+
+  { key: 'satFat', group: 'fats', unit: 'g', name: { en: 'Saturated fat', uk: 'Насичені жири' }, target: 22, min: 0, max: 28 },
+  { key: 'monoFat', group: 'fats', unit: 'g', name: { en: 'Monounsaturated fat', uk: 'Мононенасичені жири' }, target: 30, min: 20, max: 50 },
+  { key: 'polyFat', group: 'fats', unit: 'g', name: { en: 'Polyunsaturated fat', uk: 'Поліненасичені жири' }, target: 18, min: 12, max: 30 },
+  { key: 'omega3', group: 'fats', unit: 'g', name: { en: 'Omega-3', uk: 'Омега-3' }, target: 1.6, min: 1.1, max: 3 },
+  { key: 'omega6', group: 'fats', unit: 'g', name: { en: 'Omega-6', uk: 'Омега-6' }, target: 17, min: 11, max: 22 },
+  { key: 'transFat', group: 'fats', unit: 'g', name: { en: 'Trans fat', uk: 'Трансжири' }, target: 0, min: 0, max: 2 },
+  { key: 'cholesterol', group: 'fats', unit: 'mg', name: { en: 'Cholesterol', uk: 'Холестерин' }, target: 300, min: 0, max: 400 },
+
+  // amino acids, g: essential ones get WHO/FAO/UNU (2007) mg/kg/day × 75 kg (phenylalanine: with tyrosine), the rest have no target
+  { key: 'his', group: 'amino', unit: 'g', name: { en: 'Histidine', uk: 'Гістидин' }, target: 0.75, min: 0.75, max: 2.25 },
+  { key: 'ile', group: 'amino', unit: 'g', name: { en: 'Isoleucine', uk: 'Ізолейцин' }, target: 1.5, min: 1.5, max: 4.5 },
+  { key: 'leu', group: 'amino', unit: 'g', name: { en: 'Leucine', uk: 'Лейцин' }, target: 2.92, min: 2.92, max: 8.76 },
+  { key: 'lys', group: 'amino', unit: 'g', name: { en: 'Lysine', uk: 'Лізин' }, target: 2.25, min: 2.25, max: 6.75 },
+  { key: 'met', group: 'amino', unit: 'g', name: { en: 'Methionine', uk: 'Метіонін' }, target: 0.78, min: 0.78, max: 2.34 },
+  { key: 'phe', group: 'amino', unit: 'g', name: { en: 'Phenylalanine', uk: 'Фенілаланін' }, target: 1.88, min: 1.88, max: 5.64 },
+  { key: 'thr', group: 'amino', unit: 'g', name: { en: 'Threonine', uk: 'Треонін' }, target: 1.12, min: 1.12, max: 3.36 },
+  { key: 'trp', group: 'amino', unit: 'g', name: { en: 'Tryptophan', uk: 'Триптофан' }, target: 0.3, min: 0.3, max: 0.9 },
+  { key: 'val', group: 'amino', unit: 'g', name: { en: 'Valine', uk: 'Валін' }, target: 1.95, min: 1.95, max: 5.85 },
+  { key: 'ala', group: 'amino', unit: 'g', name: { en: 'Alanine', uk: 'Аланін' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'arg', group: 'amino', unit: 'g', name: { en: 'Arginine', uk: 'Аргінін' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'asp', group: 'amino', unit: 'g', name: { en: 'Aspartic acid', uk: 'Аспарагінова кислота' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'cys', group: 'amino', unit: 'g', name: { en: 'Cystine', uk: 'Цистин' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'glu', group: 'amino', unit: 'g', name: { en: 'Glutamic acid', uk: 'Глутамінова кислота' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'gly', group: 'amino', unit: 'g', name: { en: 'Glycine', uk: 'Гліцин' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'pro', group: 'amino', unit: 'g', name: { en: 'Proline', uk: 'Пролін' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'ser', group: 'amino', unit: 'g', name: { en: 'Serine', uk: 'Серин' }, target: 0, min: 0, max: 0, noTarget: true },
+  { key: 'tyr', group: 'amino', unit: 'g', name: { en: 'Tyrosine', uk: 'Тирозин' }, target: 0, min: 0, max: 0, noTarget: true },
+
+  { key: 'vitA', group: 'vitamins', unit: 'µg', name: { en: 'Vitamin A', uk: 'Вітамін A' }, target: 900, min: 700, max: 3000 },
+  { key: 'vitC', group: 'vitamins', unit: 'mg', name: { en: 'Vitamin C', uk: 'Вітамін C' }, target: 90, min: 75, max: 2000 },
+  { key: 'vitD', group: 'vitamins', unit: 'µg', name: { en: 'Vitamin D', uk: 'Вітамін D' }, target: 15, min: 15, max: 100 },
+  { key: 'vitE', group: 'vitamins', unit: 'mg', name: { en: 'Vitamin E', uk: 'Вітамін E' }, target: 15, min: 12, max: 1000 },
+  { key: 'vitK', group: 'vitamins', unit: 'µg', name: { en: 'Vitamin K', uk: 'Вітамін K' }, target: 120, min: 90, max: 1000 },
+  { key: 'b1', group: 'vitamins', unit: 'mg', name: { en: 'B1 Thiamine', uk: 'B1 Тіамін' }, target: 1.2, min: 1.1, max: 50 },
+  { key: 'b2', group: 'vitamins', unit: 'mg', name: { en: 'B2 Riboflavin', uk: 'B2 Рибофлавін' }, target: 1.3, min: 1.1, max: 50 },
+  { key: 'b3', group: 'vitamins', unit: 'mg', name: { en: 'B3 Niacin', uk: 'B3 Ніацин' }, target: 16, min: 14, max: 35 },
+  { key: 'b5', group: 'vitamins', unit: 'mg', name: { en: 'B5 Pantothenic acid', uk: 'B5 Пантотенова кислота' }, target: 5, min: 5, max: 100 },
+  { key: 'b6', group: 'vitamins', unit: 'mg', name: { en: 'B6', uk: 'B6' }, target: 1.3, min: 1.3, max: 100 },
+  { key: 'b7', group: 'vitamins', unit: 'µg', name: { en: 'B7 Biotin', uk: 'B7 Біотин' }, target: 30, min: 30, max: 1000 },
+  { key: 'b9', group: 'vitamins', unit: 'µg', name: { en: 'B9 Folate', uk: 'B9 Фолат' }, target: 400, min: 400, max: 1000 },
+  { key: 'b12', group: 'vitamins', unit: 'µg', name: { en: 'B12', uk: 'B12' }, target: 2.4, min: 2.4, max: 100 },
+  { key: 'choline', group: 'vitamins', unit: 'mg', name: { en: 'Choline', uk: 'Холін' }, target: 550, min: 425, max: 3500 },
+
+  { key: 'calcium', group: 'minerals', unit: 'mg', name: { en: 'Calcium', uk: 'Кальцій' }, target: 1000, min: 1000, max: 2500 },
+  { key: 'iron', group: 'minerals', unit: 'mg', name: { en: 'Iron', uk: 'Залізо' }, target: 8, min: 8, max: 45 },
+  { key: 'magnesium', group: 'minerals', unit: 'mg', name: { en: 'Magnesium', uk: 'Магній' }, target: 420, min: 400, max: 700 },
+  { key: 'phosphorus', group: 'minerals', unit: 'mg', name: { en: 'Phosphorus', uk: 'Фосфор' }, target: 700, min: 700, max: 4000 },
+  { key: 'potassium', group: 'minerals', unit: 'mg', name: { en: 'Potassium', uk: 'Калій' }, target: 3400, min: 3400, max: 6000 },
+  { key: 'sodium', group: 'minerals', unit: 'mg', name: { en: 'Sodium', uk: 'Натрій' }, target: 2000, min: 1500, max: 2300 },
+  { key: 'zinc', group: 'minerals', unit: 'mg', name: { en: 'Zinc', uk: 'Цинк' }, target: 11, min: 11, max: 40 },
+  { key: 'copper', group: 'minerals', unit: 'mg', name: { en: 'Copper', uk: 'Мідь' }, target: 0.9, min: 0.9, max: 10 },
+  { key: 'manganese', group: 'minerals', unit: 'mg', name: { en: 'Manganese', uk: 'Марганець' }, target: 2.3, min: 2.3, max: 11 },
+  { key: 'selenium', group: 'minerals', unit: 'µg', name: { en: 'Selenium', uk: 'Селен' }, target: 55, min: 55, max: 400 },
+  { key: 'iodine', group: 'minerals', unit: 'µg', name: { en: 'Iodine', uk: 'Йод' }, target: 150, min: 150, max: 1100 },
+  { key: 'chromium', group: 'minerals', unit: 'µg', name: { en: 'Chromium', uk: 'Хром' }, target: 35, min: 30, max: 1000 },
+  { key: 'molybdenum', group: 'minerals', unit: 'µg', name: { en: 'Molybdenum', uk: 'Молібден' }, target: 45, min: 45, max: 2000 },
+
+  { key: 'water', group: 'other', unit: 'ml', name: { en: 'Water (from food)', uk: 'Вода (з їжі)' }, target: 1000, min: 700, max: 2000 },
+  { key: 'caffeine', group: 'other', unit: 'mg', name: { en: 'Caffeine', uk: 'Кофеїн' }, target: 200, min: 0, max: 400 },
+  { key: 'alcohol', group: 'other', unit: 'g', name: { en: 'Alcohol', uk: 'Алкоголь' }, target: 0, min: 0, max: 14 },
+];
+
+export const MICRO_GROUPS: MicroDef['group'][] = ['amino', 'fats', 'carbs', 'vitamins', 'minerals', 'other'];

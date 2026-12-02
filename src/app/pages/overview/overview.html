@@ -1,0 +1,30 @@
+<main class="page">
+  <app-page-header [title]="'nav.overview' | t" [sub]="i18n.date(data.today, { weekday: 'long', day: 'numeric', month: 'long' })">
+    <button class="icon-btn raised" (click)="customizing.set(true)" [attr.aria-label]="'overview.customize' | t">
+      <app-icon name="sliders" [size]="18" />
+    </button>
+  </app-page-header>
+
+  @for (s of sections(); track s) {
+    @switch (s) {
+      @case ('carousel') {
+        <app-hero />
+      }
+      @case ('insights') {
+        <app-dash-insights />
+      }
+      @case ('body') {
+        <app-dash-body />
+      }
+      @case ('nutrition') {
+        <app-dash-nutrition />
+      }
+    }
+  } @empty {
+    <p class="muted" style="text-align:center;margin-top:40px">{{ 'dash.allHidden' | t }}</p>
+  }
+</main>
+
+@if (customizing()) {
+  <app-overview-customize (closed)="closeCustomize()" />
+}

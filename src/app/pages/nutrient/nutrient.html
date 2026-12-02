@@ -1,0 +1,105 @@
+<main class="page">
+  <app-page-header [title]="name()" [back]="true" />
+
+  @if (!known()) {
+    <p class="muted">{{ 'dash.unknownNutrient' | t }}</p>
+  } @else {
+    <app-timeframe [value]="tf()" (valueChange)="setTf($event)" />
+
+    <section class="card top-card">
+      <div class="label ident">{{ 'dash.avgLogged' | t }}</div>
+      <div class="value">
+        {{ avg() === null ? '—' : fmt(avg()!) }}<span class="unit">{{ unit() }}</span>
+      </div>
+      <div class="muted small range">{{ rangeText() }}<br />{{ 'dash.avgDays' | t: { n: avgDays() } }}</div>
+      <app-bar-chart
+        [series]="bars()"
+        [target]="line()"
+        [rangeMin]="band()?.min ?? null"
+        [rangeMax]="band()?.max ?? null"
+        [gap]="gap()"
+        [color]="color()"
+        [unit]="' ' + unit()"
+        [tip]="tip()"
+        [height]="150"
+        [ariaLabel]="name()"
+      />
+      <div class="legend small">
+        <span><i class="sw bar" [style.background]="color()"></i>{{ 'dash.legendBars' | t }}</span>
+        <span><i class="sw dash"></i>{{ 'dash.legendTarget' | t }}</span>
+        <span><i class="sw band"></i>{{ 'dash.legendRange' | t }}</span>
+      </div>
+      <p class="chart-hint">{{ 'hint.nutrient' | t }}</p>
+    </section>
+
+    @if (about()) {
+      <section class="card">
+        <h3>{{ 'dash.about' | t: { name: name() } }}</h3>
+        <p class="about">{{ about() }}</p>
+      </section>
+    }
+
+    <section class="card">
+      <h3>{{ 'dash.todayOf' | t: { name: name() } }}</h3>
+      <div class="spread" style="align-items:baseline;margin-bottom:8px">
+        <span class="value sm">{{ fmt(todayValue()) }}<span class="unit">{{ unit() }}</span></span>
+        <span class="muted num small">{{ todayLine() }}</span>
+      </div>
+      @if (hasGoal()) {
+        <app-nbar
+          [value]="todayValue()"
+          [target]="goal().target"
+          [min]="goal().min"
+          [max]="goal().max"
+          [color]="color()"
+          [height]="8"
+        />
+        @if (todayPct() !== null) {
+          <p class="muted small" style="margin:8px 0 0">{{ 'dash.pctOfTarget' | t: { n: i18n.num(todayPct()!) } }}</p>
+        }
+      } @else if (goal().off) {
+        <p class="muted small" style="margin:0">{{ 'dash.goalOff' | t }}</p>
+      }
+      @if (goalLink(); as link) {
+        <a class="link-row" [routerLink]="link">
+          <span>{{ 'dash.goalSettings' | t }}</span><app-icon name="right" [size]="17" />
+        </a>
+      }
+    </section>
+
+    <section class="card">
+      <h3>{{ 'dash.topToday' | t }}</h3>
+      @for (s of top(); track s.id; let i = $index) {
+        <a class="src" [routerLink]="['/nutrient', key(), 'day', data.today]">
+          <span class="rank">{{ i + 1 }}</span>
+          <span class="emoji">{{ s.emoji }}</span>
+          <span class="nm">{{ s.name }}</span>
+          <b class="num">{{ fmt(s.v) }} <span class="muted small">{{ unit() }}</span></b>
+        </a>
+      } @empty {
+        <p class="muted small" style="margin:6px 0 0">{{ 'dash.noEntriesToday' | t }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h3>{{ 'dash.history' | t }}</h3>
+      @for (g of history().groups; track g.key) {
+        <div class="month">{{ g.label }}</div>
+        @for (r of g.items; track r.date) {
+          <a class="hrow" [routerLink]="['/nutrient', key(), 'day', r.date]">
+            <span class="hd"><span class="muted small">{{ r.wd }}</span><b class="num">{{ r.day }}</b></span>
+            <span class="mini"><span [style.width.%]="r.frac * 100" [style.background]="color()"></span></span>
+            <span class="num hv">{{ fmt(r.v) }}</span>
+            <span class="num hp muted small">{{ r.pct === null ? '' : i18n.num(r.pct) + '%' }}</span>
+          </a>
+        }
+      } @empty {
+        <p class="muted small" style="margin:6px 0 0">{{ 'dash.noHistory' | t }}</p>
+      }
+      @if (history().more) {
+        <button class="btn block" style="margin-top:10px" (click)="showMore()">{{ 'dash.showMore' | t }}</button>
+      }
+    </section>
+
+  }
+</main>

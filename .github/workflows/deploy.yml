@@ -1,0 +1,67 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rebuild lightningcss
+        run: npm rebuild lightningcss
+
+      - name: Build Angular app
+        env:
+          NG_CLI_ANALYTICS: 'false'
+        run: npm run build
+
+      - name: Copy CNAME file if present
+        run: |
+          if [ -f CNAME ]; then
+            cp CNAME dist/diet-app/browser/
+          fi
+
+      - name: Add SPA fallback for GitHub Pages route reload
+        run: cp dist/diet-app/browser/index.html dist/diet-app/browser/404.html
+
+      - name: Commit and push to gh-pages
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          cd dist/diet-app/browser
+          git init
+          git add --all .
+          git commit -m "Deploy to GitHub Pages"
+          git checkout -B gh-pages
+          if [ -n "$SSH_PRIVATE_KEY" ]; then
+            mkdir -p ~/.ssh
+            echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+            chmod 600 ~/.ssh/id_rsa
+            ssh-keyscan github.com >> ~/.ssh/known_hosts
+            GIT_SSH_COMMAND='ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no' \
+              git push git@github.com:${{ github.repository }} gh-pages --force
+            rm -f ~/.ssh/id_rsa ~/.ssh/known_hosts
+          else
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" gh-pages --force
+          fi

@@ -1,0 +1,129 @@
+<section class="hero card">
+  <div class="tabs-row" role="tablist">
+    @for (c of cards(); track c; let i = $index) {
+      <button role="tab" [class.on]="active() === i" [attr.aria-selected]="active() === i" (click)="go(i)">{{ 'hero.' + c | t }}</button>
+    }
+    <a class="hist-link" [routerLink]="cards()[active()] === 'balance' ? '/history/balance' : '/history/intake'">{{ 'hist.link' | t }}<app-icon name="right" [size]="14" /></a>
+  </div>
+
+  <div class="strip" #strip (scroll)="onScroll()">
+    @for (c of cards(); track c) {
+      <div class="slide">
+        @switch (c) {
+          @case ('week') {
+            <app-stack-bars
+              [bars]="weekBars()"
+              [line]="remaining() ? null : weekLine()"
+              [lineLabel]="weekLineLabel()"
+              [height]="124"
+              [pickable]="true"
+              (pick)="pickDay($event)"
+            />
+            <p class="muted small foot">{{ weekCaption() }}</p>
+          }
+
+          @case ('balance') {
+            <div class="bal-top small">
+              @if (pickedRow(); as r) {
+                <b>{{ i18n.date(r.d, { weekday: 'short', day: 'numeric', month: 'short' }) }}</b>
+                <span class="num">{{ fmt(r.intake!) }} {{ 'unit.kcal' | t }}</span>
+                @if (r.bal !== null) {
+                  <span class="num muted">{{ 'dash.balance' | t }} {{ signed(r.bal) }}</span>
+                }
+              } @else {
+                <span class="muted">{{ 'dash.balHint' | t }}</span>
+              }
+            </div>
+            <div class="bal-chart">
+              @for (r of balance().rows; track r.d; let i = $index) {
+                <button class="bcol" [class.sel]="picked() === i" [class.dim]="picked() !== null && picked() !== i" (click)="pickBar(i)" [attr.aria-label]="r.d">
+                  @if (r.intake !== null) {
+                    <span class="bbar" [style.height.%]="max(r.intake / balance().max * 100, 6)"></span>
+                  }
+                </button>
+              }
+              <svg class="bline" [class.exp]="compare() === 'exp'" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true">
+                <path [attr.d]="balance().refPath" />
+              </svg>
+            </div>
+            <div class="bal-days muted">
+              <span>{{ i18n.date(balance().rows[0].d, { day: 'numeric', month: 'short' }) }}</span>
+              <span>{{ i18n.date(balance().rows[29].d, { day: 'numeric', month: 'short' }) }}</span>
+            </div>
+            <div class="chips-row">
+              <div class="stat">
+                <span class="muted small lab"><i class="dot" [style.background]="M.intake"></i>{{ 'dash.avgBalance' | t }}</span>
+                <b class="num">{{ balance().avgBal === null ? '—' : signed(balance().avgBal!) }}</b>
+              </div>
+              <div class="stat">
+                <span class="muted small lab"><i class="dot" [class.target]="compare() === 'target'" [style.background]="compare() === 'exp' ? M.expenditure : null"></i>{{ (compare() === 'exp' ? 'dash.avgExpenditure' : 'dash.avgTarget') | t }}</span>
+                <b class="num">{{ balance().avgRef === null ? '—' : fmt(balance().avgRef!) }}</b>
+              </div>
+            </div>
+          }
+
+          @case ('day') {
+            <div class="day">
+              <div class="side">
+                <span class="num">{{ fmt(remaining() ? today().kcal : target().kcal - today().kcal) }}</span>
+                <span class="muted small">{{ (remaining() ? 'hero.eaten' : 'hero.left') | t }}</span>
+              </div>
+              <app-kcal-ring [ratio]="dayRatio()">
+                <b class="big-num">{{ fmt(show('kcal')) }}</b>
+                <span class="muted small">{{ (remaining() ? 'hero.left' : 'hero.eaten') | t }}</span>
+              </app-kcal-ring>
+              <div class="side">
+                <span class="num">{{ i18n.num(dayPct()) }}%</span>
+                <span class="muted small">{{ 'hero.pctOfTarget' | t }}</span>
+              </div>
+            </div>
+            <div class="macros">
+              @for (m of macros; track m) {
+                <div>
+                  <span class="label">{{ 'macro.' + m | t }}</span>
+                  <app-bar [value]="today()[m]" [max]="target()[m]" [color]="'var(--' + m + ')'" [height]="5" />
+                  <span class="small num">{{ fmt(show(m)) }} / {{ fmt(target()[m]) }} {{ 'unit.g' | t }}</span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  @if (cards()[active()] === 'balance') {
+    <div class="seg mini">
+      <button [class.on]="compare() === 'exp'" (click)="setCompare('exp')">{{ 'dash.expenditure' | t }}</button>
+      <button [class.on]="compare() === 'target'" (click)="setCompare('target')">{{ 'dash.targets' | t }}</button>
+    </div>
+  } @else if (cards()[active()]) {
+    <div class="seg mini">
+      <button [class.on]="!remaining()" (click)="remaining.set(false)">{{ 'hero.consumed' | t }}</button>
+      <button [class.on]="remaining()" (click)="remaining.set(true)">{{ 'hero.remaining' | t }}</button>
+    </div>
+  }
+</section>
+
+@if (sheetDay(); as d) {
+  <app-sheet [title]="i18n.date(d.date, { weekday: 'long', day: 'numeric', month: 'long' })" (closed)="sheetDate.set(null)">
+    <div class="sheet-ring">
+      <app-kcal-ring [ratio]="d.ratio">
+        <b class="big-num">{{ fmt(d.t.kcal) }}</b>
+        <span class="muted small">{{ 'dash.ofKcal' | t: { n: fmt(d.g.kcal) } }}</span>
+      </app-kcal-ring>
+      <span class="muted">{{ 'dash.nLeft' | t: { n: i18n.num(d.left) } }}</span>
+    </div>
+    <div class="macros sheet-macros">
+      @for (m of macros; track m) {
+        <div>
+          <span class="label">{{ 'macro.' + m | t }}</span>
+          <app-bar [value]="d.t[m]" [max]="d.g[m]" [color]="'var(--' + m + ')'" [height]="6" />
+          <span class="small num">{{ fmt(d.t[m]) }} / {{ fmt(d.g[m]) }} {{ 'unit.g' | t }}</span>
+          <span class="muted small">{{ 'dash.pctOfTarget' | t: { n: i18n.num(d.pct[m]) } }}</span>
+        </div>
+      }
+    </div>
+    <a class="btn primary block" routerLink="/food" [queryParams]="{ date: d.date }">{{ 'dash.openDiary' | t }}</a>
+  </app-sheet>
+}

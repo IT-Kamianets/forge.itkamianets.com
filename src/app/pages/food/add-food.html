@@ -1,0 +1,134 @@
+<div class="overlay" role="dialog" aria-modal="true" [attr.aria-label]="'food.add' | t">
+  <div class="shell">
+    <header class="topbar">
+      <button class="icon-btn x" (click)="store.requestClose()" [attr.aria-label]="'common.close' | t"><app-icon name="close" [size]="18" /></button>
+      @if (!store.editId()) {
+        <button class="pill tp" (click)="store.dateSheet.set(true)" [attr.aria-label]="'pick.dateTime' | t">
+          <span class="muted tiny">{{ store.dayLabel() }}</span><b class="num">{{ store.slotLabel() }}</b>
+        </button>
+        <span class="sp"></span>
+        <button class="pill plate" [class.on]="store.view() === 'plate'" [class.bump]="store.bump() % 2" (click)="toggleView()" [attr.aria-label]="'plate.title' | t" [attr.aria-pressed]="store.view() === 'plate'">
+          <span class="emo">
+            @if (emojis().length) {
+              @for (e of emojis().slice(0, 3); track $index) {
+                <span>{{ e }}</span>
+              }
+              @if (emojis().length > 3) {
+                <b class="small">+{{ emojis().length - 3 }}</b>
+              }
+            } @else {
+              <app-icon name="food" [size]="18" />
+            }
+          </span>
+          <span class="prog">
+            <span class="num">{{ i18n.num(dayAfter()) }} / {{ i18n.num(store.targets().kcal) }}</span>
+            <app-bar [value]="dayAfter()" [max]="store.targets().kcal" color="var(--kcal)" [height]="3" />
+          </span>
+        </button>
+      } @else {
+        <span class="sp"></span>
+        <div class="pill prog solo">
+          <span class="num">{{ i18n.num(dayAfter()) }} / {{ i18n.num(store.targets().kcal) }}</span>
+          <app-bar [value]="dayAfter()" [max]="store.targets().kcal" color="var(--kcal)" [height]="3" />
+        </div>
+      }
+    </header>
+
+    @if (store.view() === 'plate') {
+      <app-plate-view class="grow" />
+    } @else if (quickEdit()) {
+      <div class="content"><app-quick-tab /></div>
+    } @else {
+      <nav class="tabstrip">
+        @for (t of tabs; track t.id) {
+          <button [class.on]="store.tab() === t.id" [attr.aria-current]="store.tab() === t.id ? 'page' : null" (click)="setTab(t.id)"><app-icon [name]="t.icon" [size]="18" /><span>{{ t.label | t }}</span></button>
+        }
+      </nav>
+
+      <div class="content">
+        @switch (store.tab()) {
+          @case ('search') { <app-search-tab /> }
+          @case ('describe') { <app-describe-tab /> }
+          @case ('scan') { <app-scan-tab /> }
+          @case ('quick') { <app-quick-tab /> }
+          @case ('library') { <app-library-tab /> }
+        }
+      </div>
+
+      @if (store.plate().length && store.view() === 'add' && !store.draft()) {
+        <button class="plate-strip" (click)="toggleView()">
+          <span class="ps-emo">{{ emojis().slice(0, 4).join('') }}</span>
+          <span class="ps-txt">
+            <b>{{ 'plate.title' | t }} · {{ store.plate().length }}</b>
+            <span class="muted">{{ i18n.num(store.plateTotals().kcal) }} {{ 'unit.kcal' | t }}</span>
+          </span>
+          <span class="ps-go">{{ 'plate.open' | t }}<app-icon name="right" [size]="16" /></span>
+        </button>
+      }
+      @if (showBar() && !store.draft()) {
+        <div class="bar">
+          @if (hasField()) {
+            <div class="search-box">
+              <app-icon name="search" [size]="18" />
+              <input
+                [placeholder]="(store.tab() === 'library' ? 'plate.filter' : 'food.search') | t"
+                [ngModel]="store.query()"
+                (ngModelChange)="store.query.set($event)"
+                enterkeyhint="search"
+              />
+              @if (store.query()) {
+                <button class="clear" (click)="store.query.set('')" [attr.aria-label]="'common.clear' | t"><app-icon name="close" [size]="15" /></button>
+              }
+            </div>
+          }
+          <button class="btn primary log" [class.wide]="!hasField()" [disabled]="!store.plate().length" (click)="store.logPlate()">
+            {{ 'add.logNow' | t }}@if (store.plate().length) { · {{ store.plate().length }} }
+          </button>
+        </div>
+      }
+    }
+  </div>
+
+  @if (store.draft()) {
+    <div class="layer"><app-configurator /></div>
+  }
+
+  @if (store.toast(); as toast) {
+    <div class="toast" role="status">
+      <span>{{ toast.text }}</span>
+      @if (toast.undo) {
+        <button (click)="toast.undo(); store.toast.set(null)">{{ 'plate.undo' | t }}</button>
+      }
+    </div>
+  }
+</div>
+
+@if (store.dateSheet()) {
+  <app-date-time-sheet
+    [date]="store.date()"
+    [hour]="store.hour()"
+    [meals]="store.isMeals() ? store.mealOptions() : []"
+    [mealId]="store.activeMealId()"
+    [secondaryLabel]="canLogHere() ? ('plate.logThere' | t) : ''"
+    (picked)="pickDate($event)"
+    (secondary)="logAt($event)"
+    (closed)="store.dateSheet.set(false)"
+  />
+}
+
+@if (store.timeSheet()) {
+  <app-time-sheet [time]="store.draft()?.time ?? '12:00'" (picked)="pickTime($event)" (closed)="store.timeSheet.set(false)" />
+}
+
+@if (store.favSheet(); as fs) {
+  <app-favorite-sheet [food]="fs.food" [amount]="fs.amount" (closed)="store.favSheet.set(null)" />
+}
+
+@if (store.confirmClose()) {
+  <app-sheet [title]="'plate.discard' | t" (closed)="store.confirmClose.set(false)">
+    <div class="grid-2">
+      <button class="btn block" (click)="store.confirmClose.set(false)">{{ 'plate.keep' | t }}</button>
+      <button class="btn primary block" (click)="store.confirmClose.set(false); closed.emit()">{{ 'plate.discardDo' | t }}</button>
+    </div>
+  </app-sheet>
+}

@@ -1,0 +1,371 @@
+<main class="page welcome" [class.splash]="step() === 0">
+  @if (step() === 0) {
+    <header class="top">
+      <div class="seg theme-sw" role="group" [attr.aria-label]="'settings.theme' | t">
+        <button type="button" [class.on]="!isDark()" (click)="data.theme.set('light')" [attr.aria-label]="'settings.theme.light' | t">
+          <app-icon name="sun" [size]="16" />
+        </button>
+        <button type="button" [class.on]="isDark()" (click)="data.theme.set('dark')" [attr.aria-label]="'settings.theme.dark' | t">
+          <app-icon name="moon" [size]="16" />
+        </button>
+      </div>
+      <div class="seg lang">
+        <button type="button" [class.on]="i18n.lang() === 'uk'" (click)="i18n.setLang('uk')">UA</button>
+        <button type="button" [class.on]="i18n.lang() === 'en'" (click)="i18n.setLang('en')">EN</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="brand-bars" aria-hidden="true">
+        <span style="background:var(--kcal);width:32px"></span>
+        <span style="background:var(--protein);width:22px"></span>
+        <span style="background:var(--fat);width:16px"></span>
+        <span style="background:var(--carbs);width:26px"></span>
+      </div>
+      <h1 class="display hero-title">{{ 'welcome.title' | t }}</h1>
+      <p class="lead hero-sub">{{ 'mo.ob.heroSub' | t }}</p>
+      <p class="muted small hero-meta">{{ 'mo.ob.heroMeta' | t }}</p>
+    </section>
+
+    <div class="bottom splash-cta">
+      <button type="button" class="btn primary block" (click)="next()">{{ 'mo.ob.heroStart' | t }}</button>
+      <button type="button" class="btn block" (click)="tryDemo()">{{ 'mo.ob.heroDemo' | t }}</button>
+    </div>
+  } @else {
+    <header class="top">
+      <button type="button" class="icon-btn raised" (click)="back()" [attr.aria-label]="'common.back' | t">
+        <app-icon name="left" [size]="18" />
+      </button>
+      <div class="progress" role="img" [attr.aria-label]="'mo.ob.step' | t: { n: step(), total: 5 }">
+        @for (i of steps; track i) {
+          <i [class.on]="i <= step()"></i>
+        }
+      </div>
+      <div class="seg lang">
+        <button type="button" [class.on]="i18n.lang() === 'uk'" (click)="i18n.setLang('uk')">UA</button>
+        <button type="button" [class.on]="i18n.lang() === 'en'" (click)="i18n.setLang('en')">EN</button>
+      </div>
+    </header>
+
+    @if (step() === 1) {
+      <h1 class="display">{{ 'mo.ob.aboutTitle' | t }}</h1>
+      <p class="lead">{{ 'mo.ob.s1' | t }}</p>
+      <section class="card">
+        <label class="field">
+          <span>{{ 'mo.me.name' | t }}</span>
+          <input class="input" autocomplete="given-name" [placeholder]="'welcome.bfPlaceholder' | t" [value]="name()" (input)="name.set($any($event.target).value)" />
+        </label>
+        <div class="field">
+          <span>{{ 'profile.sex' | t }}</span>
+          <div class="seg">
+            @for (s of sexes; track s) {
+              <button type="button" [class.on]="sex() === s" (click)="setSex(s)">{{ 'profile.sex.' + s | t }}</button>
+            }
+          </div>
+        </div>
+        <div class="grid-3">
+          <label class="field" style="margin-bottom:0">
+            <span>{{ 'profile.age' | t }}</span>
+            <input class="input num" inputmode="numeric" autocomplete="off" placeholder="25" [value]="age()" (input)="age.set($any($event.target).value)" />
+          </label>
+          <label class="field" style="margin-bottom:0">
+            <span>{{ 'profile.height' | t }}</span>
+            <input class="input num" inputmode="decimal" autocomplete="off" placeholder="178" [value]="height()" (input)="height.set($any($event.target).value)" />
+          </label>
+          <label class="field" style="margin-bottom:0">
+            <span>{{ 'welcome.weight' | t }}</span>
+            <input class="input num" inputmode="decimal" autocomplete="off" placeholder="75" [value]="weight()" (input)="weight.set($any($event.target).value)" />
+          </label>
+        </div>
+      </section>
+    } @else if (step() === 2) {
+      <h1 class="display">{{ cleanName() ? ('mo.ob.actGreet' | t: { name: cleanName() }) : ('profile.activity' | t) }}</h1>
+      <p class="lead">{{ 'mo.ob.s2' | t }}</p>
+
+      <div class="sub-label">{{ 'profile.daily' | t }}</div>
+      <div class="acts">
+        @for (a of activities; track a) {
+          <button type="button" class="act" [class.on]="activity() === a" (click)="activity.set(a)">
+            <b>{{ 'profile.daily.' + a | t }}</b>
+            <span class="muted small">{{ 'mo.act.' + a | t }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="sub-label">{{ 'profile.training' | t }}</div>
+      <section class="card">
+        <div class="seg">
+          @for (x of exercises; track x.v) {
+            <button type="button" [class.on]="exercise() === x.v" (click)="exercise.set(x.v)">{{ x.label | t }}</button>
+          }
+        </div>
+      </section>
+    } @else if (step() === 3) {
+      <h1 class="display">{{ 'mo.ob.bfTitle' | t }}</h1>
+      <p class="lead">{{ 'mo.ob.bfLead' | t }}</p>
+
+      <div class="seg" style="margin-bottom:12px">
+        @for (tab of bfTabs; track tab) {
+          <button type="button" [class.on]="bfTab() === tab" (click)="bfTab.set(tab)">{{ 'mo.ob.bf' + (tab === 'visual' ? 'Visual' : tab === 'tape' ? 'Tape' : 'Manual') | t }}</button>
+        }
+      </div>
+
+      @if (bfTab() === 'visual') {
+        <section class="card">
+          <div class="spread" style="align-items:baseline;margin-bottom:10px">
+            <span class="muted small">{{ 'mo.ob.bfVisualHint' | t }}</span>
+            @if (visualPicked()) {
+              <span class="value sm">{{ visualBf() }}<span class="unit">%</span></span>
+            }
+          </div>
+          <div class="h-scroll sil-strip">
+            @for (lv of visualLevels(); track lv) {
+              <button type="button" class="sil-card" [class.on]="visualPicked() && closestLevel() === lv" (click)="pickVisual(lv)">
+                <app-silhouette [bf]="lv" [female]="sex() === 'female'" />
+                <span class="num">{{ lv }}%</span>
+              </button>
+            }
+          </div>
+          <div class="bf-slider">
+            <input
+              type="range"
+              [min]="visualRange()[0]"
+              [max]="visualRange()[1]"
+              step="1"
+              [value]="visualBf()"
+              (input)="pickVisual(+$any($event.target).value)"
+              [attr.aria-label]="'mo.ob.bfTitle' | t"
+            />
+            <div class="spread muted small">
+              <span>{{ visualRange()[0] }}%</span>
+              <span>{{ visualRange()[1] }}%</span>
+            </div>
+          </div>
+        </section>
+      } @else if (bfTab() === 'tape') {
+        <section class="card">
+          <p class="muted small" style="margin:0 0 12px">{{ (sex() === 'female' ? 'mo.ob.bfTapeHintF' : 'mo.ob.bfTapeHint') | t }}</p>
+          <div [class]="sex() === 'female' ? 'grid-3' : 'grid-2'">
+            <label class="field" style="margin-bottom:0">
+              <span>{{ 'bd.m.neck' | t }}, {{ 'unit.cm' | t }}</span>
+              <input class="input num" inputmode="decimal" autocomplete="off" placeholder="38" [value]="neck()" (input)="neck.set($any($event.target).value)" />
+            </label>
+            <label class="field" style="margin-bottom:0">
+              <span>{{ 'bd.m.waist' | t }}, {{ 'unit.cm' | t }}</span>
+              <input class="input num" inputmode="decimal" autocomplete="off" placeholder="85" [value]="waist()" (input)="waist.set($any($event.target).value)" />
+            </label>
+            @if (sex() === 'female') {
+              <label class="field" style="margin-bottom:0">
+                <span>{{ 'bd.m.hips' | t }}, {{ 'unit.cm' | t }}</span>
+                <input class="input num" inputmode="decimal" autocomplete="off" placeholder="96" [value]="hips()" (input)="hips.set($any($event.target).value)" />
+              </label>
+            }
+          </div>
+          @if (tapeBf() !== undefined) {
+            <div class="navy-res">
+              <span class="muted small">{{ 'mo.ob.bfNavyEst' | t }}</span>
+              <b class="num">{{ i18n.num(tapeBf()!, 1) }}%</b>
+            </div>
+          } @else if (tapeError()) {
+            <p class="err">{{ 'mo.ob.bfTapeErr' | t }}</p>
+          }
+        </section>
+      } @else {
+        <section class="card">
+          <p class="muted small" style="margin:0 0 12px">{{ 'mo.ob.bfManualHint' | t }}</p>
+          <label class="field" style="margin-bottom:0">
+            <span>{{ 'mo.ob.bfTitle' | t }}</span>
+            <input class="input num" inputmode="decimal" autocomplete="off" [placeholder]="'mo.ob.bfPlaceholderNum' | t" [value]="manualBf()" (input)="manualBf.set($any($event.target).value)" />
+          </label>
+        </section>
+      }
+    } @else if (step() === 4) {
+      <h1 class="display">{{ 'mo.ob.goalTitle' | t }}</h1>
+      <p class="lead">{{ 'mo.ob.s3' | t }}</p>
+
+      <section class="card">
+        <div class="field" [style.margin-bottom]="goal() === 'maintain' ? '0' : null">
+          <span>{{ 'goal.type' | t }}</span>
+          <div class="seg">
+            @for (g of goals; track g) {
+              <button type="button" [class.on]="goal() === g" (click)="setGoalType(g)">{{ 'goal.type.' + g | t }}</button>
+            }
+          </div>
+        </div>
+
+        @if (goal() !== 'maintain') {
+          <div class="field" style="margin-bottom:0">
+            <span>{{ 'goal.targetWeight' | t }}</span>
+            <div class="stepper">
+              <button type="button" class="icon-btn" (click)="stepTarget(-0.5)" aria-label="-0.5"><app-icon name="minus" /></button>
+              <div class="stepper-val">
+                <input class="input num" inputmode="decimal" autocomplete="off" [value]="target()" (input)="target.set($any($event.target).value)" />
+                <span class="muted small">{{ 'mo.ob.nowKg' | t: { kg: i18n.num(weightNum() ?? 0, 1) } }}</span>
+              </div>
+              <button type="button" class="icon-btn" (click)="stepTarget(0.5)" aria-label="+0.5"><app-icon name="plus" /></button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="field">
+          <span>{{ 'targets.title' | t }}</span>
+          <div class="seg">
+            <button type="button" [class.on]="targetMode() === 'engine'" (click)="setTargetMode('engine')">{{ 'targets.mode.engine' | t }}</button>
+            <button type="button" [class.on]="targetMode() === 'manual'" (click)="setTargetMode('manual')">{{ 'targets.mode.manual' | t }}</button>
+          </div>
+          <p class="muted small" style="margin:8px 0 0">{{ (targetMode() === 'engine' ? 'mo.ob.modeEngineHint' : 'mo.ob.modeManualHint') | t }}</p>
+        </div>
+
+        @if (targetMode() === 'engine') {
+          @if (goal() !== 'maintain') {
+            <div class="field">
+              <span>{{ (goal() === 'lose' ? 'goal.rateLose' : 'goal.rateGain') | t }}</span>
+              <div class="spread" style="align-items:baseline;margin-bottom:4px">
+                <span class="value sm">{{ i18n.num(rateAbs(), 2) }}<span class="unit">{{ 'unit.pctWeek' | t }}</span></span>
+                <span class="muted num small">≈ {{ i18n.num(rateKg(), 2) }} {{ 'unit.kgWeek' | t }}</span>
+              </div>
+              <input
+                type="range"
+                min="0.05"
+                max="1.5"
+                step="0.05"
+                [style.--z0]="zone(rateZone()[0], 0.05, 1.5)"
+                [style.--z1]="zone(rateZone()[1], 0.05, 1.5)"
+                [value]="rateAbs()"
+                (input)="rateAbs.set(+$any($event.target).value)"
+                [attr.aria-label]="'goal.rate' | t"
+              />
+              <div class="spread muted small"><span>{{ i18n.num(0.05, 2) }}%</span><span>{{ i18n.num(1.5, 1) }}%</span></div>
+              <p class="rec small"><i class="zdot"></i>{{ 'targets.recommended' | t: { v: i18n.num(rateZone()[0], 2) + '–' + i18n.num(rateZone()[1], 2) + ' ' + ('unit.pctWeek' | t) } }}</p>
+              @if (etaText()) {
+                <div class="eta">
+                  <span class="label">{{ 'goal.eta' | t }}</span>
+                  <b>{{ etaText() }}</b>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="field" style="margin-bottom:0">
+            <span>{{ 'checkin.day' | t }}</span>
+            <div class="chips">
+              @for (d of weekdays(); track $index) {
+                <button type="button" class="chip" [class.on]="checkInDay() === $index" (click)="checkInDay.set($index)">{{ d }}</button>
+              }
+            </div>
+            <p class="muted small" style="margin:8px 0 0">{{ 'checkin.dayHint' | t }}</p>
+          </div>
+        } @else {
+          <div class="grid-2">
+            <label class="field">
+              <span>{{ 'macro.kcal' | t }} ({{ 'unit.kcal' | t }})</span>
+              <input class="input num" inputmode="numeric" autocomplete="off" [value]="manualKcal()" (input)="manualKcal.set($any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span>{{ 'macro.protein' | t }} ({{ 'unit.g' | t }})</span>
+              <input class="input num" inputmode="numeric" autocomplete="off" [value]="manualProtein()" (input)="manualProtein.set($any($event.target).value)" />
+            </label>
+            <label class="field" style="margin-bottom:0">
+              <span>{{ 'macro.fat' | t }} ({{ 'unit.g' | t }})</span>
+              <input class="input num" inputmode="numeric" autocomplete="off" [value]="manualFat()" (input)="manualFat.set($any($event.target).value)" />
+            </label>
+            <label class="field" style="margin-bottom:0">
+              <span>{{ 'macro.carbs' | t }} ({{ 'unit.g' | t }})</span>
+              <input class="input num" inputmode="numeric" autocomplete="off" [value]="manualCarbs()" (input)="manualCarbs.set($any($event.target).value)" />
+            </label>
+          </div>
+          <button type="button" class="link-btn" (click)="fillManualFromEngine()">{{ 'mo.ob.resetEst' | t }}</button>
+        }
+      </section>
+    } @else {
+      <h1 class="display">{{ cleanName() ? ('mo.ob.sumGreet' | t: { name: cleanName() }) : ('mo.ob.sumTitle' | t) }}</h1>
+      <p class="lead">{{ 'mo.ob.sumLead' | t }}</p>
+
+      @if (finalTargets(); as t) {
+        <section class="card plan-card">
+          <div class="kcal-top">
+            <span class="label">{{ 'macro.kcal' | t }}</span>
+            <div class="value big-kcal">{{ i18n.num(t.kcal) }}<span class="unit">{{ 'unit.kcalDay' | t }}</span></div>
+            <span class="kcal-bar"></span>
+          </div>
+          <div class="macro-row">
+            <div class="mcell" style="--mc:var(--protein)">
+              <span class="mbar"></span>
+              <span class="label">{{ 'macro.protein' | t }}</span>
+              <b class="num">{{ i18n.num(t.protein) }} <span class="muted small">{{ 'unit.g' | t }}</span></b>
+            </div>
+            <div class="mcell" style="--mc:var(--fat)">
+              <span class="mbar"></span>
+              <span class="label">{{ 'macro.fat' | t }}</span>
+              <b class="num">{{ i18n.num(t.fat) }} <span class="muted small">{{ 'unit.g' | t }}</span></b>
+            </div>
+            <div class="mcell" style="--mc:var(--carbs)">
+              <span class="mbar"></span>
+              <span class="label">{{ 'macro.carbs' | t }}</span>
+              <b class="num">{{ i18n.num(t.carbs) }} <span class="muted small">{{ 'unit.g' | t }}</span></b>
+            </div>
+          </div>
+          <p class="muted small" style="margin:12px 0 0">
+            @if (targetMode() === 'engine') {
+              {{ 'mo.ob.sumAdaptive' | t: { day: weekdays()[checkInDay()] } }}
+            } @else {
+              {{ 'mo.ob.sumManual' | t }}
+            }
+          </p>
+        </section>
+      }
+
+      <section class="card details-card">
+        @if (estimate() !== null) {
+          <div class="list-row">
+            <div>
+              <div class="muted small">{{ 'welcome.estimate' | t }}</div>
+              <div class="small muted">{{ (effectiveBf() !== undefined ? 'mo.ob.sumFormulaCun' : 'mo.ob.sumFormulaMif') | t }}</div>
+            </div>
+            <b class="num">{{ i18n.num(estimate()!) }} {{ 'unit.kcalDay' | t }}</b>
+          </div>
+        }
+        <div class="list-row">
+          <span class="muted small">{{ 'mo.plan.weightGoal' | t }}</span>
+          <b class="num" style="text-align:right">{{ goalSummary() }}</b>
+        </div>
+        @if (effectiveBf() !== undefined) {
+          <div class="list-row">
+            <span class="muted small">{{ 'mo.ob.bfTitle' | t }}</span>
+            <b class="num">{{ i18n.num(effectiveBf()!, 1) }}% · {{ bfMethodLabel() | t }}</b>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="field" style="margin-bottom:0">
+          <span>{{ 'mo.ob.diaryStyle' | t }}</span>
+          <div class="seg">
+            <button type="button" [class.on]="diaryLayout() === 'timeline'" (click)="diaryLayout.set('timeline')">{{ 'fl.layout.timeline' | t }}</button>
+            <button type="button" [class.on]="diaryLayout() === 'meals'" (click)="diaryLayout.set('meals')">{{ 'fl.layout.meals' | t }}</button>
+          </div>
+          <p class="muted small" style="margin:8px 0 0">{{ (diaryLayout() === 'meals' ? 'mo.ob.diaryMealsHint' : 'mo.ob.diaryTimelineHint') | t }}</p>
+        </div>
+      </section>
+    }
+
+    <div class="bottom">
+      @if (step() === 3) {
+        @if (bfStepState() === 'empty') {
+          <button type="button" class="btn primary block" (click)="skipBf()">{{ 'mo.ob.skip' | t }}</button>
+        } @else {
+          <div class="bottom-pair">
+            <button type="button" class="btn" (click)="skipBf()">{{ 'mo.ob.skip' | t }}</button>
+            <button type="button" class="btn primary" [disabled]="bfStepState() !== 'valid'" (click)="confirmBf()">{{ 'mo.ob.next' | t }}</button>
+          </div>
+        }
+      } @else if (step() < 5) {
+        <button type="button" class="btn primary block" [disabled]="!stepValid()" (click)="next()">{{ 'mo.ob.next' | t }}</button>
+      } @else {
+        <button type="button" class="btn primary block" [disabled]="!stepValid()" (click)="start()">{{ 'mo.ob.sumStart' | t }}</button>
+      }
+    </div>
+  }
+</main>

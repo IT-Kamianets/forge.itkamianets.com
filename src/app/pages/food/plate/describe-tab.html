@@ -1,0 +1,91 @@
+<label class="field" style="margin-top:6px">
+  <span>{{ 'plate.desc.label' | t }}</span>
+  <textarea
+    class="input"
+    rows="3"
+    maxlength="500"
+    [placeholder]="'plate.desc.placeholder' | t"
+    [ngModel]="store.descText()"
+    (ngModelChange)="store.descText.set($event)"
+  ></textarea>
+</label>
+<div class="spread" style="margin:-6px 0 10px">
+  <span class="muted small">{{ 'plate.desc.tip' | t }}</span>
+  <span class="muted small num">{{ store.descText().length }}/500</span>
+</div>
+<button class="btn primary block" [disabled]="!store.descText().trim()" (click)="find()">{{ 'plate.desc.find' | t }}</button>
+
+@if (store.descError()) {
+  <p class="muted center" style="margin-top:14px">{{ store.descError() }}</p>
+}
+
+@if (rows().length) {
+  <div class="spread dsum">
+    <span class="small"><b>{{ 'plate.desc.placed' | t: { n: store.plate().length, kcal: i18n.num(plateKcal()) } }}</b></span>
+    <button class="link" (click)="store.view.set('plate')">{{ 'plate.desc.plate' | t }}</button>
+  </div>
+  <p class="muted small" style="margin:0 2px 2px">{{ 'plate.desc.intro' | t }}</p>
+}
+
+@for (r of rows(); track r.g) {
+  <div class="group-label dg">
+    <span>
+      {{ r.g.item.token }} <span class="muted num">· {{ i18n.num(r.g.item.qty, r.g.item.qty % 1 ? 1 : 0) }} {{ unitName(r.g.item.unit) }}</span>
+      @if (r.g.item.predicted) {
+        <span class="muted small"> · {{ 'plate.desc.guess' | t }}</span>
+      }
+    </span>
+  </div>
+  <div class="card list">
+    @if (r.it; as it) {
+      <app-swipe-row [leftLabel]="'common.delete' | t" (swipedLeft)="remove(r.g)">
+        <div class="drow" (click)="open(it)" role="button" tabindex="0" (keydown.enter)="open(it)">
+          <span class="emoji">{{ store.emoji(it.food!) }}</span>
+          <span class="fname">
+            <span class="nm">{{ name(it) }}</span>
+            <span class="meta small muted num">
+              <span class="amt">{{ store.amountText(it.food!, it.amount) }}</span>
+              <app-macro-line [m]="macros(it)" />
+            </span>
+            @if (r.g.cands.length > 1) {
+              <button class="rep" (click)="store.replaceSheet.set(r.g); $event.stopPropagation()">{{ 'plate.desc.replace' | t }}<app-icon name="right" [size]="14" /></button>
+            }
+          </span>
+          <button class="hit" (click)="remove(r.g); $event.stopPropagation()" [attr.aria-label]="'common.delete' | t"><span class="dot"><app-icon name="close" [size]="15" /></span></button>
+        </div>
+      </app-swipe-row>
+    } @else if (r.g.plateKey) {
+      <div class="drow gone">
+        <span class="fname"><span class="muted">{{ 'plate.desc.gone' | t }}</span></span>
+        <button class="rep" (click)="putBack(r.g)">{{ 'plate.desc.back' | t }}</button>
+        <button class="hit" (click)="remove(r.g)" [attr.aria-label]="'common.delete' | t"><span class="dot"><app-icon name="close" [size]="15" /></span></button>
+      </div>
+    } @else {
+      <div class="drow gone">
+        <span class="fname"><span class="muted">{{ 'plate.desc.notFound' | t: { name: r.g.item.token } }}</span></span>
+        <button class="hit" (click)="remove(r.g)" [attr.aria-label]="'common.delete' | t"><span class="dot"><app-icon name="close" [size]="15" /></span></button>
+      </div>
+    }
+  </div>
+}
+
+@if (store.replaceSheet(); as rg) {
+  <app-sheet [title]="'plate.desc.alt' | t: { name: rg.item.token }" (closed)="store.replaceSheet.set(null)">
+    <div class="card list">
+      @for (c of rg.cands; track c.food.id) {
+        <div class="item">
+          <button class="alt" (click)="pick(rg, c)">
+            <span class="emoji">{{ store.emoji(c.food) }}</span>
+            <span class="fname">
+              <span class="nm">{{ store.foodName(c.food) }}</span>
+              <span class="meta small muted num">
+                <span class="amt">{{ store.amountText(c.food, c.amount) }}</span>
+                <app-macro-line [m]="macrosOfCand(c)" />
+              </span>
+            </span>
+          </button>
+        </div>
+      }
+    </div>
+  </app-sheet>
+}
