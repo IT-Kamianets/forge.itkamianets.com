@@ -31,7 +31,12 @@ jobs:
       - name: Build Angular app
         env:
           NG_CLI_ANALYTICS: 'false'
-        run: npm run build
+        run: |
+          if [ -f CNAME ]; then
+            npx ng build --base-href /
+          else
+            npx ng build --base-href "/${{ github.event.repository.name }}/"
+          fi
 
       - name: Copy CNAME file if present
         run: |
