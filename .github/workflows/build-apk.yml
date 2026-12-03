@@ -45,6 +45,14 @@ jobs:
         run: |
           npx @capacitor/cli add android || true
 
+      - name: Generate Android App Icons & Splash Screens
+        run: |
+          npx @capacitor/assets generate --android \
+            --iconBackgroundColor '#1460fe' \
+            --iconBackgroundColorDark '#1460fe' \
+            --splashBackgroundColor '#1460fe' \
+            --splashBackgroundColorDark '#1460fe'
+
       - name: Configure Android permissions and sync
         env:
           CI: 'true'
@@ -67,7 +75,7 @@ jobs:
       - name: Upload APK to Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: diet-app-android-apk
+          name: forge-android-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

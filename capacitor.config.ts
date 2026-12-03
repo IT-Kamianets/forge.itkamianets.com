@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.itkamianets.diet',
-  appName: 'Diet',
+  appName: 'FORGE',
   webDir: 'dist/diet-app/browser',
   server: {
     androidScheme: 'https',

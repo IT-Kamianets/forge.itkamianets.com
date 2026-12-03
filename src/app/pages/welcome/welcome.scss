@@ -57,11 +57,19 @@
   padding: 20px 4px 36px;
 }
 
+.hero-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 24px rgba(20, 96, 254, 0.22);
+}
+
 .brand-bars {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 20px;
+  margin: 12px 0 18px;
   span {
     height: 6px;
     border-radius: 999px;

@@ -1,4 +1,4 @@
-# Diet
+# FORGE
 
 Hybrid mobile diet-tracking application built with Angular 22 and Capacitor 8.
 
