@@ -1,0 +1,1 @@
+import{P as D}from"./main-FGXMFL46.js";var o=D(`App`,{web:()=>import(`./chunk-Dn2qOuPg.js`).then(e=>new e.AppWeb)});export{o as App};

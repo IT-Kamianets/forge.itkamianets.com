@@ -1,0 +1,1 @@
+import{n as he,t as U}from"./chunk-tJmXwNvr.js";import"./chunk-DGb4Ukpt.js";import"./chunk-BgMZhb3f.js";import"./chunk-BZi9nGvA.js";import"./chunk-C-RpdGy2.js";import"./chunk-Aq16cIXG.js";import"./chunk-Cy1ZhTx7.js";import"./chunk-CV_ZqmJX.js";import"./chunk-CD7_iwBu.js";import"./main-FGXMFL46.js";export{he as FullBodyPage};
